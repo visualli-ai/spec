@@ -33,8 +33,9 @@ const PILL = CANVAS_STYLE.group;
 export interface ContainerInput { id: string; label?: string; nodeIds: string[] }
 export interface ConnectionInput { from: string; to: string }
 
-/** A name's pill: `lines` are its wrapped lines (at most PILL.maxLines, the last ending in an ellipsis when the name was
- *  cut), `text` all of them joined; `w` × `h` is the size at the label growth it was measured at. */
+/** A name's pill: `lines` are its wrapped lines (at most PILL.maxLines; a word wider than a line is split across lines, the
+ *  last line ends in an ellipsis when the name was cut), `text` the text they show (a space where a line broke at one, no
+ *  space where a word was split); `w` × `h` is the size at the label growth it was measured at. */
 export interface PlacedPill { text: string; lines: string[]; x: number; y: number; side: LabelSide; w: number; h: number }
 export interface PlacedContainer { id: string; hull: Hull; pill: PlacedPill | null }
 
@@ -48,9 +49,25 @@ function measurer(): CanvasRenderingContext2D | null {
   return measureCtx;
 }
 
+/** The text a pill's lines show: lines joined by the space they broke at, and by nothing where a long word was split. The
+ *  lines are exact slices of the name (whitespace collapsed), so the character after each line says which it was. */
+export function pillText(name: string, lines: ReadonlyArray<string>): string {
+  const src = name.split(/\s+/).filter(Boolean).join(' ');
+  let out = '', pos = 0;
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i]!;
+    out += line;
+    if (i === lines.length - 1) break;
+    pos += line.length;
+    if (src[pos] === ' ') { out += ' '; pos += 1; }
+  }
+  return out;
+}
+
 /**
  * The pill's box in world units for `text`, with the text grown by `k`: the design system's pillLayout (it grows with the
- * name up to 420px, then wraps to at most 3 lines, an ellipsis only past that) measured with the real face, then
+ * name up to 420px, then wraps to at most 3 lines - a word wider than a line is split across lines, so every line fits -
+ * an ellipsis only past that) measured with the real face, then
  * pillScaled (the text grows with k, the padding and border don't). The lines are decided at 1x and never change with k.
  */
 export function measurePill(text: string, d: Design, k: number, c: CanvasRenderingContext2D | null = measurer()): PlacedPill {
@@ -61,7 +78,7 @@ export function measurePill(text: string, d: Design, k: number, c: CanvasRenderi
   };
   const p = pillLayout(text, measure, d.labelScale);
   const size = k === 1 ? p : pillScaled(p, k);
-  return { text: p.lines.join(' '), lines: p.lines, x: 0, y: 0, side: 'bottom', w: size.w, h: size.h };
+  return { text: pillText(text, p.lines), lines: p.lines, x: 0, y: 0, side: 'bottom', w: size.w, h: size.h };
 }
 
 /** The containers with each name's pill at 1x (`{ w, h }`), as core's fit wants them (FitContainer): the hull widens for the

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.18 — 2026-11-30
+
+**Conforms to design system 0.3.7** (the sync that splits a group name's long word across lines, #78).
+
+### Fixed
+- **A group's name no longer runs out of its pill when it holds a word wider than a line** (a long URL, a name with no spaces, CJK text). The design system's `pillLayout` now splits such a word across lines - each line filled with as many characters as fit, never inside a character (an emoji, a combining mark) - so every line fits the pill, the pill is at most 420px wide, and past three lines the last line ends in an ellipsis. The canvas follows: `measurePill` / `drawPill` use the new lines (`PlacedPill.text` now has a space only where a line broke at one, none inside a split word), the hull widens to the pill and *Fit map to view* leaves its room, as before; the breaks never change while zooming. The DOM pill breaks long words with `overflow-wrap: anywhere`.
 ## 0.2.17 — 2026-11-30
 
 **Conforms to design system 0.3.7** (the sync that brings highlight mode and the growing group name, #76).

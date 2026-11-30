@@ -83,6 +83,23 @@ describe('the name pill', () => {
     }
     expect(pillScaled({ w: 200, h: 46 }, 1.3)).toEqual(DS.pillScaled({ w: 200, h: 46 }, 1.3));
   });
+  it('splits a word wider than a line, like the design system, and every line fits the pill', () => {
+    const room = PILL.maxWidth - PILL_CHROME.w;
+    const em = (t: string, px: number) => Array.from(t).length * px; // an em per character: CJK and emoji
+    const names: Array<[string, (t: string, px: number) => number]> = [
+      ['Supercalifragilisticexpialidocious_and_more_and_more_and_more_and_more', measure],
+      ['x'.repeat(60), measure], ['x'.repeat(400), measure], ['hello ' + 'y'.repeat(70) + ' world again', measure],
+      ['这是一个非常长的群组名称没有空格这是一个非常长的群组名称没有空格这是一个非常长的群组名称没有空格', em],
+      ['👨\u200d👩\u200d👧\u200d👦'.repeat(40), em], ['e\u0301'.repeat(80), measure],
+    ];
+    for (const [name, m] of names) {
+      const mine = pillLayout(name, m), ds = DS.pillLayout(name, m);
+      expect(mine).toEqual(ds);
+      expect(mine.lines.length).toBeLessThanOrEqual(PILL.maxLines);
+      for (const l of mine.lines) expect(m(l, PILL.fontPx)).toBeLessThanOrEqual(room + 1e-6);
+      expect(mine.w).toBeLessThanOrEqual(PILL.maxWidth);
+    }
+  });
   it('stays on one line while it fits, then wraps to at most three lines, then ends in an ellipsis', () => {
     expect(pillLayout('Short', measure).lines).toEqual(['Short']);
     const wrapped = pillLayout('the quick brown fox jumps over the lazy dog again and again', measure);
