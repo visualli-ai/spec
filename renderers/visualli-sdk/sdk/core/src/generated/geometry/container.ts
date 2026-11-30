@@ -19,14 +19,63 @@ const WEIGHT = { idea: 1000, label: 1000, connector: 60, preference: 1 };
 /** Room kept between a member's outline and the hull, for ideas larger than the base size. */
 export const HULL_CLEAR = { x: 50, y: 51 } as const;
 
+/** The name pill (1x, world units = CSS px): the `note` face 26px bold (× the label scale), line-height 1.1, padding
+ *  and border as the CSS draws them. It grows with the name up to `maxWidth` (padding and border included), then wraps
+ *  to at most `maxLines` lines; an ellipsis only past that. Zooming grows the text with the label growth (up to
+ *  `maxGrow`) but never the padding or border, and never re-wraps. `.vi-map__group-label`'s max-width equals
+ *  `maxWidth` (the build checks it). */
+export const PILL = {
+  fontPx: 26, lineHeight: 1.1, padX: 22, padTop: 6, padBottom: 8, border: 1.5, maxWidth: 420, maxLines: 3, maxGrow: 1.3,
+} as const;
+
+/** The pill's fixed chrome (padding + border): width and height that don't scale with the text. */
+export const PILL_CHROME = { w: 2 * PILL.padX + 2 * PILL.border, h: PILL.padTop + PILL.padBottom + 2 * PILL.border } as const;
+export type PillSize = { lines: string[]; w: number; h: number };
+
+/** Wraps a container's name into its pill at 1x. `measure(text, px)` is the width of `text` in the note face at `px`
+ *  (an injected canvas measure, like wrapLines in idea.ts); `scale` is the label scale (1.15 in large type). Words wrap
+ *  greedily inside `maxWidth`; a word wider than that gets its own line (and is clipped). Past `maxLines` the last
+ *  line ends in an ellipsis. `w` is the widest line plus the chrome (at most `maxWidth`), `h` the lines plus the chrome. */
+export function pillLayout(name: string, measure: (text: string, px: number) => number, scale = 1): PillSize {
+  const px = PILL.fontPx * scale, room = PILL.maxWidth - PILL_CHROME.w, m = (s: string) => measure(s, px);
+  const words = name.split(/\s+/).filter(Boolean);
+  let lines: string[] = [], cur = '';
+  for (const w of words) {
+    const next = cur ? `${cur} ${w}` : w;
+    if (cur && m(next) > room) { lines.push(cur); cur = w; } else cur = next;
+  }
+  if (cur) lines.push(cur);
+  if (!lines.length) lines = [''];
+  if (lines.length > PILL.maxLines) {
+    // Past the limit: keep the first lines, and end the last one in an ellipsis that fits.
+    let last = lines.slice(PILL.maxLines - 1).join(' ');
+    while (last.length > 1 && m(last + '\u2026') > room) last = last.slice(0, -1);
+    lines = [...lines.slice(0, PILL.maxLines - 1), last.replace(/\s+$/, '') + '\u2026'];
+  }
+  const widest = Math.max(...lines.map(m));
+  return { lines, w: Math.min(PILL.maxWidth, widest + PILL_CHROME.w), h: lines.length * px * PILL.lineHeight + PILL_CHROME.h };
+}
+
+/** The pill as drawn at label growth `k` (1 to PILL.maxGrow): the text grows, the padding and border don't. */
+export function pillScaled(p: { w: number; h: number }, k: number): { w: number; h: number } {
+  return { w: (p.w - PILL_CHROME.w) * k + PILL_CHROME.w, h: (p.h - PILL_CHROME.h) * k + PILL_CHROME.h };
+}
+
 /** The hull around a group's ideas: `padX` / `padY` beyond their centres, or more for an idea that has grown to show
- *  its label (`rx` / `ry`, its half size: then its outline plus HULL_CLEAR). */
-export function containerHull(members: ReadonlyArray<Pt & { rx?: number; ry?: number }>): Hull | null {
+ *  its label (`rx` / `ry`, its half size: then its outline plus HULL_CLEAR). With the name's `pill` (its 1x size,
+ *  from pillLayout) the hull is also widened, symmetrically about its centre, so that the pill at its largest drawn
+ *  size (PILL.maxGrow) fits on the straight part of an edge: pill width + 2 × the corner radius. Hull and pill then
+ *  never change while zooming. Without a pill the hull is as before. */
+export function containerHull(members: ReadonlyArray<Pt & { rx?: number; ry?: number }>, pill?: { w: number; h: number } | null): Hull | null {
   if (!members.length) return null;
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   for (const m of members) {
     const px = Math.max(HULL.padX, (m.rx ?? 0) + HULL_CLEAR.x), py = Math.max(HULL.padY, (m.ry ?? 0) + HULL_CLEAR.y);
     x0 = Math.min(x0, m.x - px); x1 = Math.max(x1, m.x + px); y0 = Math.min(y0, m.y - py); y1 = Math.max(y1, m.y + py);
+  }
+  if (pill) {
+    const need = pillScaled(pill, PILL.maxGrow).w + 2 * HULL.radius, cx = (x0 + x1) / 2;
+    if (x1 - x0 < need) { x0 = cx - need / 2; x1 = cx + need / 2; }
   }
   return { x0, x1, y0, y1, radius: HULL.radius };
 }
