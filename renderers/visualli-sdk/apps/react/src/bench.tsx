@@ -35,6 +35,8 @@ const USE_EXAMPLE = params.get('doc') === 'example';
 const FROM_FILE = params.get('doc') === 'file';
 // ?doc=noparent: a root with two differently coloured ideas, each with a child layer (the trail dot must match the clicked idea).
 const NO_PARENT = params.get('doc') === 'noparent';
+// ?doc=pill: two ideas in a group whose name is long (it wraps to three lines in its pill, and the hull widens for it).
+const PILL_DOC = params.get('doc') === 'pill';
 const COMFORT_FLAGS = (params.get('comfort') ?? '').split(',').filter(Boolean);
 // ?comfort=readable,large,reduced
 const COMFORT = { readableType: COMFORT_FLAGS.includes('readable'), largerText: COMFORT_FLAGS.includes('large'), reducedMotion: COMFORT_FLAGS.includes('reduced') };
@@ -44,12 +46,28 @@ const LAYERS = params.has('layers') ? Number(params.get('layers')) : 0;
 const LAYER_IDEAS = 8;
 // ?backGestures=off: double-click and double-tap don't go back (a host's edit mode).
 const BACK_GESTURES_OFF = params.get('backGestures') === 'off';
+// ?highlight=Alpha|Beta: highlight mode on the root layer's ideas with these titles (a bare ?highlight= is an empty list);
+// ?picking=1: the host is picking ideas (crosshair cursor; an empty list then dims every idea).
+const HIGHLIGHT_TITLES = params.has('highlight') ? (params.get('highlight') ?? '').split('|').filter(Boolean) : null;
+const PICKING = params.get('picking') === '1';
 
 // ── Synthetic document ───────────────────────────────────────────────────────
 
 const WORDS = ['Evaporation', 'Rain', 'Glacier', 'Aquifer', 'Delta', 'Monsoon', 'Tide', 'Runoff', 'Fog', 'Spring'];
 const COLORS = ['#a6f5d8', '#b7e7f3', '#fff699', '#a1c4fc', '#faada5', '#e0c8fe', '#ffcf9d'];
 const uid = (p: string, i: number) => `${p}-${String(i).padStart(8, '0')}-0000-4000-8000-000000000000`;
+
+function buildPillDoc(): string {
+  const l = (o: object) => JSON.stringify(o);
+  const a = uid('node', 1), b = uid('node', 2);
+  return [
+    l({ type: 'meta', version: '0.1.1', title: 'pill', created: 'x', lastModified: 'x' }),
+    l({ type: 'layer', id: uid('layer', 0), level: 0, layout: 'radial', connections: [], nodes: [
+      { id: a, position: { x: -212, y: 0 }, data: { label: 'Alpha', summary: 'first', color: '#faada5' } },
+      { id: b, position: { x: 212, y: 0 }, data: { label: 'Beta', summary: 'second', color: '#a1c4fc' } }],
+    containers: [{ id: 'g', nodes: [a, b], data: { label: 'this is a test test very long group name that keeps going and going well past the old limit to see how it wraps', formation: 'radial', style: 'dashed' } }] }),
+  ].join('\n');
+}
 
 function buildNoParentDoc(): string {
   const l = (o: object) => JSON.stringify(o);
@@ -146,10 +164,11 @@ let resolveReady: () => void = () => {};
 const ready = new Promise<void>(r => { resolveReady = r; });
 
 const t0 = performance.now();
-const source = USE_EXAMPLE ? exampleString : NO_PARENT ? buildNoParentDoc() : LAYERS ? buildLayersDoc(LAYERS) : buildDoc(N);
+const source = USE_EXAMPLE ? exampleString : PILL_DOC ? buildPillDoc() : NO_PARENT ? buildNoParentDoc() : LAYERS ? buildLayersDoc(LAYERS) : buildDoc(N);
 const tParse = performance.now();
 const doc = parseVisualliFile(source);
 const buildMs = performance.now() - t0;
+const highlightedNodeIds = HIGHLIGHT_TITLES ? (doc.rootLayer?.nodes ?? []).filter((n) => HIGHLIGHT_TITLES.includes(String(n.data.label))).map((n) => n.id) : null;
 /** Parsing the .visualli text alone (no synthetic building). */
 const parseMs = performance.now() - tParse;
 
@@ -214,7 +233,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
     controlsPosition={CONTROLS}
     app
     // `theme` is the new prop; older SDK builds only know `isDark` (and not `showControls`).
-    {...({ theme: THEME, comfort: COMFORT, reveal: REVEAL, isDark: THEME.endsWith('dark') || THEME === 'dark', ...(HIDE_CONTROLS ? { showControls: false } : {}), ...(BACK_GESTURES_OFF ? { backGestures: false } : {}), onLayerPathChange: (path: string[], via: string) => { (window as unknown as { __bench: { paths: { path: string[]; via: string }[] } }).__bench.paths.push({ path, via }); } } as Partial<React.ComponentProps<typeof VisualliCanvas>>)}
+    {...({ theme: THEME, comfort: COMFORT, reveal: REVEAL, isDark: THEME.endsWith('dark') || THEME === 'dark', ...(HIDE_CONTROLS ? { showControls: false } : {}), ...(BACK_GESTURES_OFF ? { backGestures: false } : {}), ...(highlightedNodeIds ? { highlightedNodeIds } : {}), ...(PICKING ? { picking: true } : {}), onLayerPathChange: (path: string[], via: string) => { (window as unknown as { __bench: { paths: { path: string[]; via: string }[] } }).__bench.paths.push({ path, via }); } } as Partial<React.ComponentProps<typeof VisualliCanvas>>)}
     style={{ width: '100vw', height: '100vh' }}
     onLayerChange={() => { const t = performance.now(); layerResolvers.splice(0).forEach(r => r(t)); }}
   />,

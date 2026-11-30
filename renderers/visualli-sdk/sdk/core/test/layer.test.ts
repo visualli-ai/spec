@@ -60,6 +60,18 @@ describe('fit to view', () => {
     const got = calculateFitView(nodes, 1200, 800, [{ nodeIds: ['b', 'c'] }]);
     expect(got).toEqual({ centerX: want.center.x, centerY: want.center.y, zoomLevel: want.scale });
   });
+  it('widens a hull for its name and leaves the framing room the pill needs (a three-line name)', () => {
+    const doc = docOf([{ id: 'b', label: 'The forgetting curve', x: 294, y: -133 }, { id: 'c', label: 'Spaced repetition', x: 0, y: 140 }]);
+    const nodes = convertLayerToFlatNodes(doc.rootLayer!, doc);
+    const half = (n: typeof nodes[number]) => ({ x: n.x, y: n.y, rx: n.width / 2, ry: n.height / 2 });
+    const pill = { w: 400, h: 103 }; // three lines at 1x
+    const hull = DS_HULL.containerHull([half(nodes[0]!), half(nodes[1]!)], pill)!;
+    const want = DS_VIEW.fitView(DS_VIEW.layerBounds(nodes.map(half), [{ ...hull, pillH: DS_HULL.pillScaled(pill, DS_HULL.PILL.maxGrow).h }]), 1200, 800);
+    const got = calculateFitView(nodes, 1200, 800, [{ nodeIds: ['b', 'c'], pill }]);
+    expect(got).toEqual({ centerX: want.center.x, centerY: want.center.y, zoomLevel: want.scale });
+    // ...which frames more than the hull alone (the same members without the name).
+    expect(got.zoomLevel).toBeLessThan(calculateFitView(nodes, 1200, 800, [{ nodeIds: ['b', 'c'] }]).zoomLevel);
+  });
   it('never enlarges a layer beyond VIEW.fitMax', () => {
     const doc = docOf([{ id: 'a', label: 'One' }]);
     expect(calculateFitView(convertLayerToFlatNodes(doc.rootLayer!, doc), 4000, 4000).zoomLevel).toBe(DS_VIEW.VIEW.fitMax);

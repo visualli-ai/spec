@@ -8,7 +8,7 @@
 import React, { useRef, useLayoutEffect, useMemo } from 'react';
 import { KLayer as Layer, KShape as Shape } from '../konvaCompat';
 import type Konva from 'konva';
-import { CANVAS_STYLE, RBushSpatialIndex, layerBlooms, shadowsShown, intersectsViewport, nodeBounds, type FlatNode } from '@visualli/core';
+import { CANVAS_STYLE, RBushSpatialIndex, ideaHighlight, layerBlooms, shadowsShown, intersectsViewport, nodeBounds, type FlatNode } from '@visualli/core';
 import { useNodeStore } from '../stores/useNodeStore';
 import { DEFAULT_DESIGN, type Design } from '../design/design';
 import { useFontsEpoch } from '../design/runtime';
@@ -33,7 +33,17 @@ export interface KonvaNodeLayerProps {
   touch?: boolean;
   /** Idea whose peek (sheet) is open on touch. */
   peekedNodeId?: string | null;
+  /**
+   * Highlight mode (the design system's ideaHighlight): these ideas draw selected (ink outline, lift) and every other
+   * idea dimmed, to the same opacity on desktop and touch. Omit or null for no highlight; an empty list while
+   * `picking` dims every idea.
+   */
+  highlightedNodeIds?: readonly string[] | null;
+  /** The host is picking ideas (for a group, a connector): an empty highlight list then dims every idea. */
+  picking?: boolean;
 }
+
+const sameIds = (a: readonly string[] | null, b: readonly string[] | null): boolean => a === b || (!!a && !!b && a.length === b.length && a.every((id, i) => id === b[i]));
 
 /** World-space rectangle currently visible in the stage. */
 export function stageViewRect(stage: Konva.Stage) {
@@ -52,6 +62,8 @@ export default function KonvaNodeLayer({
   clock,
   touch = false,
   peekedNodeId = null,
+  highlightedNodeIds = null,
+  picking = false,
 }: KonvaNodeLayerProps) {
   const layerRef = useRef<Konva.Layer | null>(null);
   const fonts = useFontsEpoch();
@@ -72,8 +84,13 @@ export default function KonvaNodeLayer({
   const highlighted = hoveredNodeId ?? peekedNodeId ?? selectedNodeId;
   const N = CANVAS_STYLE.node;
   const focusTheme = design.theme.startsWith('focus');
-  const dimOpacity = focusTheme ? (touch ? N.dimmedOpacityFocusTouch : N.dimmedOpacityFocus) : touch ? N.dimmedOpacityTouch : N.dimmedOpacity;
-  const dimOthers = highlighted !== null && dimOpacity !== 1;
+  // Highlight mode decides what is dimmed and selected instead, to its own opacity, whatever the theme or the input.
+  const hlRef = useRef<readonly string[] | null>(null);
+  if (!sameIds(hlRef.current, highlightedNodeIds)) hlRef.current = highlightedNodeIds; // a host's new array with the same ids isn't a change
+  const hlIds = hlRef.current;
+  const hlOn = ideaHighlight(hlIds, picking, '') !== null;
+  const dimOpacity = hlOn ? N.highlightDimmedOpacity : focusTheme ? (touch ? N.dimmedOpacityFocusTouch : N.dimmedOpacityFocus) : touch ? N.dimmedOpacityTouch : N.dimmedOpacity;
+  const dimOthers = hlOn || (highlighted !== null && dimOpacity !== 1);
 
   // Hover / press / select: the design system's lift and ring turn, tweened rather than snapped.
   const tweens = useRef(new HoverTweens()).current;
@@ -83,11 +100,12 @@ export default function KonvaNodeLayer({
     if (hoveredNodeId) raised.add(hoveredNodeId);
     if (pressedNodeId) raised.add(pressedNodeId);
     if (selectedNodeId) raised.add(selectedNodeId);
+    if (hlIds) for (const id of hlIds) raised.add(id); // highlighted ideas lift like selected ones
     if (tweens.set(raised, design.comfort.reducedMotion || !layerBlooms(nodes.length))) frames.run();
-  }, [hoveredNodeId, pressedNodeId, selectedNodeId, design.comfort.reducedMotion, layerBlooms(nodes.length), tweens, frames]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [hoveredNodeId, pressedNodeId, selectedNodeId, hlIds, design.comfort.reducedMotion, layerBlooms(nodes.length), tweens, frames]); // eslint-disable-line react-hooks/exhaustive-deps
   useLayoutEffect(() => clock?.subscribe(() => frames.run()), [clock, frames]);
 
-  useLayoutEffect(() => { layerRef.current?.batchDraw(); }, [nodes, index, design, fonts, hoveredNodeId, pressedNodeId, selectedNodeId, focusedNodeId, isDragging, touch, peekedNodeId]);
+  useLayoutEffect(() => { layerRef.current?.batchDraw(); }, [nodes, index, design, fonts, hoveredNodeId, pressedNodeId, selectedNodeId, focusedNodeId, isDragging, touch, peekedNodeId, hlIds, picking]);
 
   const sceneFunc = (ctx: { _context: CanvasRenderingContext2D }, shape: Konva.Shape) => {
     const stage = shape.getStage();
@@ -110,9 +128,10 @@ export default function KonvaNodeLayer({
       const n = visible[i]!;
       st.hovered = n.id === hoveredNodeId;
       st.pressed = n.id === pressedNodeId;
-      st.selected = n.id === selectedNodeId;
+      const hl = hlOn ? ideaHighlight(hlIds, picking, n.id) : null;
+      st.selected = n.id === selectedNodeId || hl === 'selected';
       st.focused = n.id === focusedNodeId;
-      st.dimmed = dimOthers && n.id !== highlighted;
+      st.dimmed = hlOn ? hl === 'dimmed' : dimOthers && n.id !== highlighted;
       if (tweens.has(n.id)) { const p = tweens.progress(n.id, now); st.lift = p.lift; st.ring = p.ring; } else { st.lift = undefined; st.ring = undefined; }
       st.arrival = arriving && clock!.node(n.id, n.x, n.y, now, arrival) ? arrival : null;
       drawIdea(c, n, design, zoom, st, opt);

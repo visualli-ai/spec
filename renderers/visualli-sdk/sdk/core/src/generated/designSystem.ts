@@ -745,6 +745,7 @@ export const CANVAS_STYLE = {
     "dimmedOpacityFocus": 0.4,
     "dimmedOpacityTouch": 0.6,
     "dimmedOpacityFocusTouch": 0.4,
+    "highlightDimmedOpacity": 0.35,
     "shadowLight": "0 6px 14px rgba(24, 33, 64, .10)",
     "shadowDark": "0 0 22px rgba(255, 255, 255, .10)"
   },

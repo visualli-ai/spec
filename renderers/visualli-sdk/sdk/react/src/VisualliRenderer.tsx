@@ -91,6 +91,10 @@ export interface VisualliRendererProps {
   onLayerPathChange?: (path: string[], via: LayerVia) => void;
   /** Go back a layer by double-clicking or double-tapping the empty canvas. Default true; false while the host gives those gestures another meaning (VisualliCanvas). */
   backGestures?: boolean;
+  /** Highlight mode: these ideas draw selected, every other idea dimmed (see VisualliCanvas `highlightedNodeIds`). `null` / omitted: off. */
+  highlightedNodeIds?: string[] | null;
+  /** The host is picking ideas: a crosshair cursor, and an empty `highlightedNodeIds` dims every idea (see VisualliCanvas `picking`). */
+  picking?: boolean;
   /** Where the zoom / fit controls sit: 'top-right' (default, the design system's placement) or 'bottom-right'. */
   controlsPosition?: 'top-right' | 'bottom-right';
   /** Show the zoom / fit controls (default true). `false` hides only the strip; wheel, pinch and keyboard zoom stay. */
@@ -351,6 +355,8 @@ export default function VisualliRenderer({
   layerPath,
   onLayerPathChange,
   backGestures,
+  highlightedNodeIds,
+  picking,
   width = '100%',
   height = '100%',
   useWorker = true,
@@ -415,6 +421,8 @@ export default function VisualliRenderer({
         layerPath={layerPath}
         onLayerPathChange={onLayerPathChange}
         backGestures={backGestures}
+        highlightedNodeIds={highlightedNodeIds}
+        picking={picking}
         fontBaseUrl={fontBaseUrl}
         loadWebFonts={loadWebFonts}
         chromaticImmersion={chromaticImmersion}

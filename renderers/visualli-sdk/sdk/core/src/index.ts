@@ -21,12 +21,12 @@ export { MOTION, EASE, revealDelay, connectorDelay, revealTotal, bloomOffset, sw
 export type { Bezier } from './generated/geometry/motion.js';
 // Containers: the dashed hull around a group's ideas and where its name goes (a pill on the hull, placed clear of
 // ideas, connectors and other names), verbatim from the design system's geometry/container.ts.
-export { HULL, HULL_CLEAR, containerHull, labelCandidates, placeContainerLabel, connectorSamples } from './generated/geometry/container.js';
-export type { Hull, Box as LabelBox, LabelPlacement, LabelSide, Pt } from './generated/geometry/container.js';
+export { HULL, HULL_CLEAR, PILL, PILL_CHROME, pillLayout, pillScaled, containerHull, labelCandidates, placeContainerLabel, connectorSamples } from './generated/geometry/container.js';
+export type { Hull, Box as LabelBox, LabelPlacement, LabelSide, Pt, PillSize } from './generated/geometry/container.js';
 // How terms, the peek, the touch sheet, zoom, fit, the depth trail and going back a layer by gesture behave, and which colour an idea gets: the design
 // system's geometry/interaction.ts and geometry/color.ts, verbatim. (Idea size and label growth, geometry/idea.ts, come
 // through rendering/ideaSize.)
-export { TERM, PEEK, SHEET, VIEW, GESTURE, BACK, FRAME, PEEK_PLACEMENT, TRAIL, pointerModeFor, hoverOpensTerm, pinchZoom, zoomAround, layerBounds, fitView, fitViewInset, FIT_ROOM, peekPosition } from './generated/geometry/interaction.js';
+export { TERM, PEEK, SHEET, VIEW, GESTURE, BACK, FRAME, PEEK_PLACEMENT, TRAIL, pointerModeFor, hoverOpensTerm, pinchZoom, zoomAround, layerBounds, ideaHighlight, fitView, fitViewInset, FIT_ROOM, peekPosition } from './generated/geometry/interaction.js';
 export type { FrameBox, FrameInsets, LayerVia } from './generated/geometry/interaction.js';
 // Level of detail: what an idea draws at the size it's seen, and when shadows are skipped (geometry/detail.ts, verbatim).
 export { DETAIL, ideaDetail, shadowsShown } from './generated/geometry/detail.js';

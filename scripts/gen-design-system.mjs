@@ -108,6 +108,8 @@ const canvasStyle = {
     dimmedOpacityFocus: +pick(/\[data-theme\^="focus"\] \.vi-node\.is-dimmed \{ opacity: ([\d.]+)/, 'focus dimmed opacity')[1],
     dimmedOpacityTouch: +pick(/\n\.vi-map\.is-touch \.vi-node\.is-dimmed \{ opacity: ([\d.]+)/, 'touch dimmed opacity')[1],
     dimmedOpacityFocusTouch: +pick(/\[data-theme\^="focus"\] \.vi-map\.is-touch \.vi-node\.is-dimmed \{ opacity: ([\d.]+)/, 'focus touch dimmed opacity')[1],
+    // While a highlight is on (VisualMap `highlight`, picking ideas): the others, on desktop and touch alike, in every theme.
+    highlightDimmedOpacity: +pick(/\n\.vi-map\.has-highlight \.vi-node\.is-dimmed \{ opacity: ([\d.]+)/, 'highlight dimmed opacity')[1],
     shadowLight: pick(/--vi-node-shadow, ([^)]+\))\)/, 'light node shadow')[1],
     shadowDark: pick(/\[data-theme\$="dark"\] \.vi-node__body \{ --vi-node-shadow: ([^;]+);/, 'dark node shadow')[1],
   },

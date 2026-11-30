@@ -17,6 +17,8 @@ import {
   containerHull,
   labelGrowth,
   nodeRadii,
+  pillLayout,
+  pillScaled,
   placeContainerLabel,
   ringsFor,
   type FlatNode,
@@ -31,7 +33,9 @@ const PILL = CANVAS_STYLE.group;
 export interface ContainerInput { id: string; label?: string; nodeIds: string[] }
 export interface ConnectionInput { from: string; to: string }
 
-export interface PlacedPill { text: string; x: number; y: number; side: LabelSide; w: number; h: number }
+/** A name's pill: `lines` are its wrapped lines (at most PILL.maxLines, the last ending in an ellipsis when the name was
+ *  cut), `text` all of them joined; `w` × `h` is the size at the label growth it was measured at. */
+export interface PlacedPill { text: string; lines: string[]; x: number; y: number; side: LabelSide; w: number; h: number }
 export interface PlacedContainer { id: string; hull: Hull; pill: PlacedPill | null }
 
 /** The pill's font at `px`: the note face (the UI face in readable type, via Design.fontNote). */
@@ -44,28 +48,30 @@ function measurer(): CanvasRenderingContext2D | null {
   return measureCtx;
 }
 
-/** The pill's box in world units for `text` (ellipsised past labelMaxWidth), with the text grown by `k`. */
+/**
+ * The pill's box in world units for `text`, with the text grown by `k`: the design system's pillLayout (it grows with the
+ * name up to 420px, then wraps to at most 3 lines, an ellipsis only past that) measured with the real face, then
+ * pillScaled (the text grows with k, the padding and border don't). The lines are decided at 1x and never change with k.
+ */
 export function measurePill(text: string, d: Design, k: number, c: CanvasRenderingContext2D | null = measurer()): PlacedPill {
-  const px = PILL.labelSize * d.labelScale * k;
-  const padX = PILL.labelPadding.x, border = PILL.labelBorderWidth;
-  const room = PILL.labelMaxWidth - padX * 2 - border * 2;
-  let shown = text, tw = text.length * px * 0.5;
-  if (c) {
+  const measure = (t: string, px: number): number => {
+    if (!c) return t.length * px * 0.5;
     c.font = pillFont(d, px);
-    tw = c.measureText(text).width;
-    if (tw > room) {
-      // One-line ellipsis, like text-overflow: ellipsis.
-      let lo = 0, hi = text.length;
-      while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (c.measureText(text.slice(0, mid).trimEnd() + '…').width <= room) lo = mid; else hi = mid - 1; }
-      shown = text.slice(0, lo).trimEnd() + '…';
-      tw = c.measureText(shown).width;
-    }
-  }
-  return {
-    text: shown, x: 0, y: 0, side: 'bottom',
-    w: Math.min(PILL.labelMaxWidth, tw + padX * 2 + border * 2),
-    h: px * PILL.labelLineHeight + PILL.labelPadding.top + PILL.labelPadding.bottom + border * 2,
+    return c.measureText(t).width;
   };
+  const p = pillLayout(text, measure, d.labelScale);
+  const size = k === 1 ? p : pillScaled(p, k);
+  return { text: p.lines.join(' '), lines: p.lines, x: 0, y: 0, side: 'bottom', w: size.w, h: size.h };
+}
+
+/** The containers with each name's pill at 1x (`{ w, h }`), as core's fit wants them (FitContainer): the hull widens for the
+ *  pill and the framing leaves room for it, so the fit agrees with the hulls layoutContainers draws. */
+export function withPills<T extends ContainerInput>(containers: ReadonlyArray<T>, d: Design): Array<T & { pill: { w: number; h: number } | null }> {
+  return containers.map((c) => {
+    if (!c.label) return { ...c, pill: null };
+    const p = measurePill(c.label, d, 1);
+    return { ...c, pill: { w: p.w, h: p.h } };
+  });
 }
 
 /** The box an idea occupies, its outermost ring included (what a container name must not cover). */
@@ -100,11 +106,12 @@ export function layoutContainers(
   const out: PlacedContainer[] = [];
   for (const c of containers) {
     const members = c.nodeIds.map((id) => nodes.get(id)).filter((n): n is FlatNode => !!n);
-    const hull = containerHull(members.map((n) => ({ x: n.x, y: n.y, ...nodeRadii(n) })));
+    // The name first: its size at 1x widens the hull so the pill stays inside it (containerHull).
+    const size = c.label ? measurePill(c.label, d, 1) : null;
+    const hull = containerHull(members.map((n) => ({ x: n.x, y: n.y, ...nodeRadii(n) })), size);
     if (!hull) continue;
     let pill: PlacedPill | null = null;
-    if (c.label) {
-      const size = measurePill(c.label, d, 1);
+    if (size) {
       const at = placeContainerLabel(hull, size, { ideas, connectors: lines, labels: placed });
       pill = { ...size, x: at.x, y: at.y, side: at.side };
       placed.push({ x0: at.x - size.w / 2, x1: at.x + size.w / 2, y0: at.y - size.h / 2, y1: at.y + size.h / 2 });
@@ -126,25 +133,32 @@ export function drawHull(c: CanvasRenderingContext2D, h: Hull, d: Design): void 
   c.restore();
 }
 
-/** The name pill (above connectors and ideas), its text growing like idea labels when zoomed out (labelGrowth). */
+/**
+ * The name pill (above connectors and ideas), its text growing like idea labels when zoomed out (labelGrowth). `p` is
+ * the pill at 1x (layoutContainers); its lines stay as they were wrapped, and only the text scales (pillScaled).
+ */
 export function drawPill(c: CanvasRenderingContext2D, p: PlacedPill, d: Design, zoom: number): void {
   const k = labelGrowth(zoom).idea;
-  const size = k === 1 ? p : measurePill(p.text, d, k, c);
+  const size = k === 1 ? p : pillScaled(p, k);
   const contrast = d.theme.startsWith('contrast');
   const bw = contrast ? PILL.contrastLabelBorderWidth : PILL.labelBorderWidth;
   c.save();
   c.beginPath();
+  // One line is a full pill; a name that wraps keeps the rounded ends (the CSS radius-pill) at half its height.
   c.roundRect(p.x - size.w / 2 + bw / 2, p.y - size.h / 2 + bw / 2, size.w - bw, size.h - bw, (size.h - bw) / 2);
   c.fillStyle = d.tokens[PILL.labelFill]!;
   c.fill();
   c.lineWidth = bw;
   c.strokeStyle = d.tokens[contrast ? PILL.contrastLabelBorder : PILL.labelBorder]!;
   c.stroke();
-  c.font = pillFont(d, PILL.labelSize * d.labelScale * k);
+  const px = PILL.labelSize * d.labelScale * k, lh = px * PILL.labelLineHeight;
+  c.font = pillFont(d, px);
   c.fillStyle = d.tokens[PILL.labelInk]!;
   c.textAlign = 'center';
   c.textBaseline = 'middle';
-  // Centre of the text box: the padding is uneven (top < bottom), so nudge by half the difference.
-  c.fillText(size.text, p.x, p.y + (PILL.labelPadding.top - PILL.labelPadding.bottom) / 2);
+  // Each line is centred in its own row: the first row starts below the border and the top padding (the padding is
+  // uneven, top < bottom, which for one line is the same nudge as before).
+  const top = p.y - size.h / 2 + PILL.labelBorderWidth + PILL.labelPadding.top;
+  for (let i = 0; i < p.lines.length; i++) c.fillText(p.lines[i]!, p.x, top + (i + 0.5) * lh);
   c.restore();
 }

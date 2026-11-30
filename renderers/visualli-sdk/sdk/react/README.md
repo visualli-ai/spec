@@ -120,6 +120,8 @@ The low-level canvas component used internally by `VisualliRenderer`. Use this i
 | `app` | `boolean` | **Deprecated** — one finger now pans every map by default; `app={false}` still means `gestures="cooperative"` |
 | `layerPath` | `string[]` | The layer to show, as layer ids from the root down; the map follows it when it changes (e.g. browser Back) |
 | `backGestures` | `boolean` | Default `true`: double-click / double-tap on the empty canvas goes back a layer. `false` while the host gives those gestures another meaning (an edit mode) |
+| `highlightedNodeIds` | `string[] \| null` | Highlight mode: these ideas draw selected (ink outline, lift) and every other idea dimmed, to the same opacity on desktop and touch. `null` / omitted: off; an empty list is off too, unless `picking` is true (then every idea is dimmed). For choosing ideas for a group or a connector |
+| `picking` | `boolean` | The host is picking ideas: the canvas and its ideas show a crosshair cursor (set by the SDK, no `!important` needed), and an empty `highlightedNodeIds` dims every idea |
 | `onLayerPathChange` | `(path: string[], via: LayerVia) => void` | After every change of layer: the path from the root and how it happened (`'step-in'`, `'trail'`, `'gesture'`, `'key'`, `'host'`) |
 
 #### Example

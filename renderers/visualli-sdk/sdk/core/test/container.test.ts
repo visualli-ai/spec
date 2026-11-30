@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import * as DS from '../../../../../design-system/geometry/container';
-import { HULL, containerHull, labelCandidates, placeContainerLabel, connectorSamples, connectorGeometry, edgePath } from '../src/index';
+import { HULL, PILL, PILL_CHROME, containerHull, labelCandidates, pillLayout, pillScaled, placeContainerLabel, connectorSamples, connectorGeometry, edgePath } from '../src/index';
 
 const repo = resolve(__dirname, '../../../../..');
 const read = (p: string) => readFileSync(p, 'utf8');
@@ -67,5 +67,40 @@ describe('every design-system rule module is carried verbatim', () => {
   const files = readdirSync(`${repo}/design-system/geometry`).filter((f: string) => f.endsWith('.ts'));
   it.each(files)('%s', (f) => {
     expect(read(resolve(__dirname, '../src/generated/geometry', f))).toBe(read(`${repo}/design-system/geometry/${f}`));
+  });
+});
+
+// The name's pill: grows with the name up to PILL.maxWidth, then wraps to PILL.maxLines lines (an ellipsis only past
+// that); the hull widens so the pill, at its largest drawn size, sits on the straight part of an edge.
+describe('the name pill', () => {
+  const measure = (t: string, px: number) => t.length * px * 0.5; // a stand-in face: half an em per character
+  it('is the design system\'s, constant for constant and result for result', () => {
+    expect(PILL).toEqual(DS.PILL);
+    expect(PILL_CHROME).toEqual(DS.PILL_CHROME);
+    for (const name of ['A', 'Beating the curve', 'this is a test test very long group name that keeps going and going well past the old limit to see how it wraps', 'x'.repeat(80)]) {
+      expect(pillLayout(name, measure)).toEqual(DS.pillLayout(name, measure));
+      expect(pillLayout(name, measure, 1.15)).toEqual(DS.pillLayout(name, measure, 1.15));
+    }
+    expect(pillScaled({ w: 200, h: 46 }, 1.3)).toEqual(DS.pillScaled({ w: 200, h: 46 }, 1.3));
+  });
+  it('stays on one line while it fits, then wraps to at most three lines, then ends in an ellipsis', () => {
+    expect(pillLayout('Short', measure).lines).toEqual(['Short']);
+    const wrapped = pillLayout('the quick brown fox jumps over the lazy dog again and again', measure);
+    expect(wrapped.lines.length).toBeGreaterThan(1);
+    expect(wrapped.lines.length).toBeLessThanOrEqual(PILL.maxLines);
+    expect(wrapped.w).toBeLessThanOrEqual(PILL.maxWidth);
+    const cut = pillLayout(Array.from({ length: 60 }, () => 'word').join(' '), measure);
+    expect(cut.lines).toHaveLength(PILL.maxLines);
+    expect(cut.lines[PILL.maxLines - 1]!.endsWith('\u2026')).toBe(true);
+    expect(cut.h).toBeCloseTo(PILL.maxLines * PILL.fontPx * PILL.lineHeight + PILL_CHROME.h, 6);
+  });
+  it('widens the hull symmetrically so the pill fits its straight edge, and only then', () => {
+    const one = [{ x: 0, y: 0 }];
+    expect(containerHull(one, { w: 100, h: 46 })).toEqual(containerHull(one)); // a short name: the hull as before
+    const wide = pillLayout('this is a test test very long group name', measure);
+    const hull = containerHull(one, wide)!;
+    expect(hull).toEqual(DS.containerHull(one, wide));
+    expect(hull.x1 - hull.x0).toBeCloseTo(pillScaled(wide, PILL.maxGrow).w + 2 * HULL.radius, 6);
+    expect((hull.x0 + hull.x1) / 2).toBeCloseTo(0, 6);
   });
 });

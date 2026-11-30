@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.2.17 — 2026-11-30
+
+**Conforms to design system 0.3.7** (the sync that brings highlight mode and the growing group name, #76).
+
+### Added
+- **Highlight mode: `highlightedNodeIds` and `picking` on `VisualliCanvas`** (and `VisualliRenderer`). Pass a list of idea ids and those ideas draw selected (ink outline, lift) while every other idea is dimmed to the spec's 0.35 (`.vi-map.has-highlight`), on desktop and touch alike, in every theme - the design system's `ideaHighlight`. `null` or omitted is off. While `picking` is true the canvas and its ideas show a crosshair cursor, set by the SDK on its own container (a host no longer needs `!important`), and an empty list dims every idea (nothing chosen yet). The map also carries `.has-highlight` and `.is-crosshair`. Hover and peek don't dim while a highlight is on. New exports from `@visualli/core`: `ideaHighlight`, `CANVAS_STYLE.node.highlightDimmedOpacity`.
+- **Core exports** for the group name: `PILL`, `PILL_CHROME`, `pillLayout`, `pillScaled`, `PillSize`, and `FitContainer` (a container for the fit: its members and its name's pill at 1x).
+
+### Changed
+- **A group's name grows instead of being cut.** The pill grows with the name up to 420px, then wraps to at most three lines, with an ellipsis only past that (it was one line, cut at 420px). The hull widens so the pill stays inside it (symmetrically, enough for the pill at its largest drawn size, so hull and pill never change while zooming), the name is placed with the new size, and *Fit map to view* leaves the room a tall pill needs above and below the hull. Names of roughly 13 or more characters give a slightly wider hull than before. `measurePill` and `drawPill` follow it (`PlacedPill` gains `lines`); `calculateFitView` / `layerFrame` accept containers with a `pill`, which `VisualliCanvas` supplies. A name placed on a side edge (every top and bottom spot taken) can still reach past the hull and the framing, as before.
+- **Ideas with a word too long for the widest idea** are sized better (design system `idea.ts`): the idea widens up to twice the widest when that fits the label and is not taller, instead of growing tall and lopsided.
 ## 0.2.16 — 2026-11-15
 
 **Conforms to design system 0.3.7** (no design-system change: the peek's Markdown styles arrive with the next design-system sync; until then lists and bold use the browser's defaults inside the peek).

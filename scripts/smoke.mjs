@@ -287,6 +287,62 @@ try {
   await phone.waitForTimeout(400);
   const narrower = await fitOf();
   check('…and follows its container when the container resizes', narrower.map === 300 && Math.abs(narrower.stage - 300) <= 1, JSON.stringify(narrower));
+
+  // Highlight mode (ideaHighlight): listed ideas draw selected, every other idea dimmed to the spec opacity; picking
+  // shows a crosshair on the canvas and its ideas without the host's CSS. The nodes layer is the canvas where an idea's
+  // body is painted: a pixel's alpha is 1 at full strength; dimmed, the idea (its body and the rings stacked under it) is drawn at
+  // .35 (css/spec.css .vi-map.has-highlight), so the pixel lands well below 1 - about .48 where the halo rings overlap it.
+  const alphaAt = (pg, title) => pg.evaluate((t) => {
+    const pos = window.__bench.nodeScreen(t); let best = 0;
+    for (const c of document.querySelectorAll('canvas')) {
+      const r = c.getBoundingClientRect(), k = c.width / r.width;
+      const px = c.getContext('2d').getImageData(Math.round((pos.x - r.left) * k), Math.round((pos.y - r.top + 40) * k), 1, 1).data[3];
+      best = Math.max(best, px);
+    }
+    return best;
+  }, title);
+  const hl = await ctx.newPage();
+  await hl.goto(`http://127.0.0.1:${port}/bench.html?doc=noparent&theme=light&reveal=instant`);
+  await hl.evaluate(() => window.__bench.ready); await hl.waitForTimeout(900);
+  const plain = [await alphaAt(hl, 'Alpha'), await alphaAt(hl, 'Beta')];
+  check('no highlight: every idea is drawn at full strength', plain.every((a) => a >= 250), plain.join(' / '));
+  const hl2 = await ctx.newPage();
+  await hl2.goto(`http://127.0.0.1:${port}/bench.html?doc=noparent&theme=light&reveal=instant&highlight=Alpha`);
+  await hl2.evaluate(() => window.__bench.ready); await hl2.waitForTimeout(900);
+  const lit = [await alphaAt(hl2, 'Alpha'), await alphaAt(hl2, 'Beta')];
+  check('highlight mode: the listed idea stays at full strength', lit[0] >= 250, String(lit[0]));
+  check('…and every other idea is dimmed (about .35 of full, rings stacked: between .3 and .6)', lit[1] / 255 > 0.3 && lit[1] / 255 < 0.6, String(lit[1]));
+  check('…the map carries .has-highlight', await hl2.evaluate(() => document.querySelector('.vi-map').classList.contains('has-highlight')));
+  const pk = await ctx.newPage();
+  await pk.goto(`http://127.0.0.1:${port}/bench.html?doc=noparent&theme=light&reveal=instant&highlight=&picking=1`);
+  await pk.evaluate(() => window.__bench.ready); await pk.waitForTimeout(900);
+  const none = [await alphaAt(pk, 'Alpha'), await alphaAt(pk, 'Beta')];
+  check('picking with an empty list dims every idea', none.every((a) => a / 255 > 0.3 && a / 255 < 0.6), none.join(' / '));
+  const cursorOf = () => pk.evaluate(() => document.querySelector('canvas').parentElement.parentElement.style.cursor || [...document.querySelectorAll('.konvajs-content')].map((e) => e.style.cursor).find(Boolean) || '');
+  await pk.mouse.move(20, 400); await pk.waitForTimeout(120); await pk.mouse.move(30, 410); await pk.waitForTimeout(150);
+  check('picking: a crosshair over the empty canvas', await cursorOf() === 'crosshair', await cursorOf());
+  const ap = await pk.evaluate(() => window.__bench.nodeScreen('Alpha'));
+  await pk.mouse.move(ap.x - 20, ap.y - 20); await pk.waitForTimeout(120); await pk.mouse.move(ap.x, ap.y); await pk.waitForTimeout(150);
+  check('…and over an idea (not the pointer), with no host CSS', await cursorOf() === 'crosshair', await cursorOf());
+  check('no page errors in highlight mode', errors.length === 0, errors.slice(0, 2).join(' | '));
+
+  // A group's long name: its pill wraps to three lines instead of being cut, the hull widens for it, and it is framed
+  // (inside the view). The pill is the one thing painted in topic-stone #e0dacf with a 1.5px ring, so its box is the
+  // bounding box of those pixels across the canvases.
+  const pillBox = (pg) => pg.evaluate(() => {
+    let x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1;
+    for (const c of document.querySelectorAll('canvas')) {
+      const g = c.getContext('2d'), w = c.width, h = c.height, d = g.getImageData(0, 0, w, h).data, k = c.width / c.getBoundingClientRect().width;
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = (y * w + x) * 4; if (d[i] === 224 && d[i + 1] === 218 && d[i + 2] === 207 && d[i + 3] === 255) { x0 = Math.min(x0, x / k); x1 = Math.max(x1, x / k); y0 = Math.min(y0, y / k); y1 = Math.max(y1, y / k); } }
+    }
+    return { x0, y0, x1, y1, w: x1 - x0, h: y1 - y0, vw: innerWidth, vh: innerHeight };
+  });
+  const pl = await ctx.newPage();
+  await pl.goto(`http://127.0.0.1:${port}/bench.html?doc=pill&theme=light&reveal=instant&controls=hidden`);
+  await pl.evaluate(() => window.__bench.ready); await pl.waitForTimeout(1200);
+  const pb = await pillBox(pl);
+  check('a long group name: the pill is drawn, whole, inside the view', pb.x1 > 0 && pb.x0 >= 0 && pb.y0 >= 0 && pb.x1 <= pb.vw && pb.y1 <= pb.vh, JSON.stringify(pb));
+  check('…and it wraps (three lines: much taller than a one-line pill, which is about a third of its width)', pb.h > 70 && pb.h / pb.w > 0.12, `${Math.round(pb.w)} x ${Math.round(pb.h)}`);
 } finally {
   await browser.close();
   await server.stop();
