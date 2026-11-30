@@ -21,7 +21,7 @@ export const HULL_CLEAR = { x: 50, y: 51 } as const;
 
 /** The name pill (1x, world units = CSS px): the `note` face 26px bold (× the label scale), line-height 1.1, padding
  *  and border as the CSS draws them. It grows with the name up to `maxWidth` (padding and border included), then wraps
- *  to at most `maxLines` lines; an ellipsis only past that. Zooming grows the text with the label growth (up to
+ *  to at most `maxLines` lines (a word wider than a line is split across lines); an ellipsis only past that. Zooming grows the text with the label growth (up to
  *  `maxGrow`) but never the padding or border, and never re-wraps. `.vi-map__group-label`'s max-width equals
  *  `maxWidth` (the build checks it). */
 export const PILL = {
@@ -32,25 +32,54 @@ export const PILL = {
 export const PILL_CHROME = { w: 2 * PILL.padX + 2 * PILL.border, h: PILL.padTop + PILL.padBottom + 2 * PILL.border } as const;
 export type PillSize = { lines: string[]; w: number; h: number };
 
+/** A text's user-perceived characters, without Intl.Segmenter (not in every browser the spec supports): code points,
+ *  with combining marks, variation selectors, emoji modifiers, tag characters, keycaps, zero-width-joiner sequences and
+ *  pairs of regional indicators (flags) kept with the character they belong to — so a break never falls inside one. */
+function graphemes(text: string): string[] {
+  const out: string[] = [], joins = /^[\p{M}\u200d\ufe00-\ufe0f\u{1f3fb}-\u{1f3ff}\u{e0020}-\u{e007f}]$/u, flag = /^[\u{1f1e6}-\u{1f1ff}]$/u;
+  for (const c of Array.from(text)) {
+    const last = out.length - 1;
+    if (last >= 0 && (joins.test(c) || out[last].endsWith('\u200d') || (flag.test(c) && Array.from(out[last]).every((x) => flag.test(x)) && Array.from(out[last]).length % 2 === 1))) out[last] += c;
+    else out.push(c);
+  }
+  return out;
+}
+
 /** Wraps a container's name into its pill at 1x. `measure(text, px)` is the width of `text` in the note face at `px`
- *  (an injected canvas measure, like wrapLines in idea.ts); `scale` is the label scale (1.15 in large type). Words wrap
- *  greedily inside `maxWidth`; a word wider than that gets its own line (and is clipped). Past `maxLines` the last
- *  line ends in an ellipsis. `w` is the widest line plus the chrome (at most `maxWidth`), `h` the lines plus the chrome. */
+ *  (an injected canvas measure, like wrapLines in idea.ts); `scale` is the label scale (1.15 in large type). Lines break
+ *  at spaces first; a word wider than a whole line (the pill's room: `maxWidth` less the padding and border) is split
+ *  across lines, each filled with as many characters as fit, never inside a character (an emoji, a combining mark), so
+ *  every line fits the pill. Past `maxLines` the last line ends in an ellipsis that fits. `w` is the widest line plus
+ *  the chrome (at most `maxWidth`), `h` the lines plus the chrome. */
 export function pillLayout(name: string, measure: (text: string, px: number) => number, scale = 1): PillSize {
   const px = PILL.fontPx * scale, room = PILL.maxWidth - PILL_CHROME.w, m = (s: string) => measure(s, px);
-  const words = name.split(/\s+/).filter(Boolean);
-  let lines: string[] = [], cur = '';
-  for (const w of words) {
+  // Each line, and whether it was cut inside a word (then the next line continues it, with no space between).
+  const rows: { text: string; mid: boolean }[] = [];
+  let cur = '';
+  for (const w of name.split(/\s+/).filter(Boolean)) {
+    if (m(w) > room) {
+      // Too long for any line: it starts on its own line, then fills line after line; its last piece can take more words.
+      if (cur) rows.push({ text: cur, mid: false });
+      let part = '';
+      for (const g of graphemes(w)) {
+        if (part && m(part + g) > room) { rows.push({ text: part, mid: true }); part = g; } else part += g;
+      }
+      cur = part;
+      continue;
+    }
     const next = cur ? `${cur} ${w}` : w;
-    if (cur && m(next) > room) { lines.push(cur); cur = w; } else cur = next;
+    if (cur && m(next) > room) { rows.push({ text: cur, mid: false }); cur = w; } else cur = next;
   }
-  if (cur) lines.push(cur);
+  if (cur) rows.push({ text: cur, mid: false });
+  let lines = rows.map((r) => r.text);
   if (!lines.length) lines = [''];
-  if (lines.length > PILL.maxLines) {
+  if (rows.length > PILL.maxLines) {
     // Past the limit: keep the first lines, and end the last one in an ellipsis that fits.
-    let last = lines.slice(PILL.maxLines - 1).join(' ');
-    while (last.length > 1 && m(last + '\u2026') > room) last = last.slice(0, -1);
-    lines = [...lines.slice(0, PILL.maxLines - 1), last.replace(/\s+$/, '') + '\u2026'];
+    let rest = '';
+    rows.slice(PILL.maxLines - 1).forEach((r, i, a) => { rest += r.text + (i < a.length - 1 && !r.mid ? ' ' : ''); });
+    const gs = graphemes(rest);
+    while (gs.length > 1 && m(gs.join('') + '\u2026') > room) gs.pop();
+    lines = [...lines.slice(0, PILL.maxLines - 1), gs.join('').replace(/\s+$/, '') + '\u2026'];
   }
   const widest = Math.max(...lines.map(m));
   return { lines, w: Math.min(PILL.maxWidth, widest + PILL_CHROME.w), h: lines.length * px * PILL.lineHeight + PILL_CHROME.h };
