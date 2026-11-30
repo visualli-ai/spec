@@ -87,7 +87,10 @@ button.vi-node { cursor: pointer; }
 .vi-map__world { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
 .vi-map__edges { position: absolute; overflow: visible; pointer-events: none; }
 .vi-map__group rect { fill: none; stroke: var(--line-strong); stroke-width: 1.5; stroke-dasharray: 10 6; }
-.vi-map__group-label { position: absolute; transform: translate(-50%, -50%); z-index: 2; max-width: 420px; box-sizing: border-box; padding: 6px 22px 8px; background: var(--topic-stone); border: 1.5px solid var(--topic-stone-ring); border-radius: var(--radius-pill); font: 700 22px/1.1 var(--font-note); color: var(--node-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; font-size: calc(26px * var(--vi-label-scale) * var(--vi-ninv, 1)); }
+.vi-map__group-label { position: absolute; transform: translate(-50%, -50%); z-index: 2; max-width: 420px; box-sizing: border-box; padding: 6px 22px 8px; background: var(--topic-stone); border: 1.5px solid var(--topic-stone-ring); border-radius: var(--radius-pill); font: 700 22px/1.1 var(--font-note); color: var(--node-ink); text-align: center; overflow: hidden; pointer-events: none; font-size: calc(26px * var(--vi-label-scale) * var(--vi-ninv, 1)); }
+.vi-map__group-label { max-width: calc(420px * var(--vi-ninv, 1)); }
+.vi-map__group-label { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow-wrap: break-word; }
+.vi-map__group-label.is-one-line { display: block; white-space: nowrap; text-overflow: ellipsis; }
 [data-theme^="contrast"] .vi-map__group-label { border: 2px solid var(--line-strong); }
 .vi-map__slot { position: absolute; transform: translate(-50%, -50%); }
 .vi-map.is-reveal .vi-map__slot { animation: vi-bloom var(--duration-reveal) var(--ease-bloom) backwards; }
@@ -175,6 +178,7 @@ button.vi-node { cursor: pointer; }
 .vi-map.is-pen-tool { cursor: crosshair; }
 .vi-map.is-eraser-tool { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='26'%3E%3Ccircle cx='13' cy='13' r='12' fill='none' stroke='%23fff' stroke-width='3'/%3E%3Ccircle cx='13' cy='13' r='12' fill='none' stroke='%23222' stroke-width='1.25'/%3E%3C/svg%3E") 13 13, crosshair; }
 .vi-map.is-pen-tool, .vi-map.is-pen-tool *, .vi-map.is-eraser-tool, .vi-map.is-eraser-tool * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.vi-map.is-crosshair, .vi-map.is-crosshair .vi-node { cursor: crosshair; }
 .vi-map { container-type: inline-size; }
 .vi-edge__hit { fill: none; stroke: transparent; stroke-width: 18; pointer-events: stroke; cursor: pointer; }
 .vi-edge__hit:hover + .vi-edge__line { stroke-width: 3.5; }

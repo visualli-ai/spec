@@ -114,9 +114,20 @@ export function ideaSize(kind: IdeaKind, label: string, measure: (text: string, 
   while (!r.fits && width < max) { width = Math.min(max, width + IDEA.step); r = at(width); }
   // A single word too wide for the widest idea (a word is never broken): only then, wider than max, up to twice it.
   const wordTooWide = () => label.split(/\s+/).some((w) => m(w) > (lineWidthsInShape(1, lh, profile(r.rx, r.ry))[0] ?? 0));
+  const longWord = !r.fits && wordTooWide();
   while (!r.fits && width < max * 2 && wordTooWide()) { width += IDEA.step; r = at(width); }
   // At its widest: taller, until every line fits the shape (bounded, so a pathological label still ends).
-  for (let k = 0; k < 40 && !fitsShape(r.lines, lh, profile(r.rx, r.ry), m); k++) r = at(width, r.ry + IDEA.step / 2);
+  let tall = r;
+  for (let k = 0; k < 40 && !fitsShape(tall.lines, lh, profile(tall.rx, tall.ry), m); k++) tall = at(width, tall.ry + IDEA.step / 2);
+  // A word too long for the widest idea sits on a line near the top or bottom, narrower than the middle one, so
+  // widening only until it fits the middle line leaves the idea growing tall and lopsided: for such a word, widen
+  // further (up to twice the widest) when that fits the label and is not taller.
+  if (longWord && tall.ry * 2 > width) {
+    let w = width, q = r;
+    while (!q.fits && w < max * 2) { w += IDEA.step; q = at(w); }
+    if (q.fits && q.ry < tall.ry) { width = w; tall = q; }
+  }
+  r = tall;
   return { width, height: r.ry * 2, rx: r.rx, ry: r.ry, lines: r.lines };
 }
 

@@ -92,18 +92,24 @@ export function zoomAround(t0: { x: number; y: number }, s0: number, s1: number,
 /** Framing a layer (fit to view): its ideas with room around them, and its container hulls with room for the name pill. */
 export const FRAME = {
   /** Room beyond each idea's outermost ring (RINGS[2].scale, 1.3 × its half size): its stroke, hover lift and a little air. */ ring: 0.3, clearX: 16, clearY: 16,
-  /** Room beyond each container hull for its dashed line and the name pill straddling it. */ hullX: 24, hullY: 40,
+  /** Room beyond each container hull for its dashed line and the name pill straddling it: at least `hullX` / `hullY`
+   *  (a one-line pill), more when the pill reaches further (a 2 - 3 line name): half its largest drawn height plus
+   *  `pillAir`. A pill on a side edge may reach further sideways; the framing doesn't reserve that. */ hullX: 24, hullY: 40, pillAir: 12,
 } as const;
 export type FrameBox = { x0: number; y0: number; x1: number; y1: number };
 
-/** The box a layer is framed by: every idea (`rx` / `ry` its half size) and every container hull. */
-export function layerBounds(ideas: ReadonlyArray<{ x: number; y: number; rx: number; ry: number }>, hulls: ReadonlyArray<FrameBox> = []): FrameBox {
+/** The box a layer is framed by: every idea (`rx` / `ry` its half size) and every container hull. A hull's `pillH` is
+ *  its name pill's height at the largest drawn size (container.ts pillScaled at PILL.maxGrow). */
+export function layerBounds(ideas: ReadonlyArray<{ x: number; y: number; rx: number; ry: number }>, hulls: ReadonlyArray<FrameBox & { pillH?: number }> = []): FrameBox {
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   for (const n of ideas) {
     const px = n.rx * (1 + FRAME.ring) + FRAME.clearX, py = n.ry * (1 + FRAME.ring) + FRAME.clearY;
     x0 = Math.min(x0, n.x - px); x1 = Math.max(x1, n.x + px); y0 = Math.min(y0, n.y - py); y1 = Math.max(y1, n.y + py);
   }
-  for (const h of hulls) { x0 = Math.min(x0, h.x0 - FRAME.hullX); x1 = Math.max(x1, h.x1 + FRAME.hullX); y0 = Math.min(y0, h.y0 - FRAME.hullY); y1 = Math.max(y1, h.y1 + FRAME.hullY); }
+  for (const h of hulls) {
+    const hy = Math.max(FRAME.hullY, (h.pillH ?? 0) / 2 + FRAME.pillAir);
+    x0 = Math.min(x0, h.x0 - FRAME.hullX); x1 = Math.max(x1, h.x1 + FRAME.hullX); y0 = Math.min(y0, h.y0 - hy); y1 = Math.max(y1, h.y1 + hy);
+  }
   if (!Number.isFinite(x0)) return { x0: -150, y0: -120, x1: 150, y1: 120 };
   return { x0, y0, x1, y1 };
 }
@@ -154,6 +160,15 @@ export function peekPosition(idea: { x: number; y: number; half: number }, box: 
  *  usually repeats its centre idea's, which the next entry shows; its accessible name and tooltip are the map's title.
  *  The dot is the idea shape (shapeForLevel). */
 export const TRAIL = { rootTopic: 'stone', rootLabel: 'icon', homeIconSize: 12, dotBox: 16, dotRadius: 6.4, stroke: 1.25, currentStroke: 1.75 } as const;
+
+/** How an idea draws while a highlight is on (VisualMap `highlight`, or picking ideas for a group or a connector):
+ *  `ids` are the highlighted ideas. A non-empty list: those are 'selected' and every other idea 'dimmed'. An empty list:
+ *  every idea 'dimmed' while `picking` (nothing chosen yet), else no highlight (null). No list: null. */
+export function ideaHighlight(ids: readonly string[] | null | undefined, picking: boolean, id: string): 'selected' | 'dimmed' | null {
+  if (!ids) return null;
+  if (ids.length) return ids.includes(id) ? 'selected' : 'dimmed';
+  return picking ? 'dimmed' : null;
+}
 
 /** How an input answers: a mouse hovers (peeks and terms open on hover); touch and pen tap. Null for unknown pointers. */
 export function pointerModeFor(pointerType: string): 'hover' | 'touch' | null {
