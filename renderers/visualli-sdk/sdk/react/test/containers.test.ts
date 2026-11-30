@@ -4,9 +4,9 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { CANVAS_STYLE, HULL, PILL, labelGrowth, type FlatNode } from '@visualli/core';
+import { CANVAS_STYLE, HULL, PILL, PILL_CHROME, labelGrowth, pillScaled, type FlatNode } from '@visualli/core';
 import { makeDesign } from '../src/design/design';
-import { drawPill, layoutContainers, measurePill, withPills } from '../src/design/containers';
+import { drawPill, layoutContainers, measurePill, pillText, withPills } from '../src/design/containers';
 
 const d = makeDesign('light', { readableType: false, largerText: false, reducedMotion: false });
 const node = (id: string, x: number, y: number): FlatNode => ({ id, x, y, width: 200, height: 148, level: 1, branchCount: 0 } as unknown as FlatNode);
@@ -100,5 +100,79 @@ describe('a long group name', () => {
     for (let i = 1; i < texts.length; i++) expect(texts[i]![2]).toBeGreaterThan(texts[i - 1]![2]);
     expect(texts[0]![2]).toBeGreaterThan(p.y - p.h / 2);
     expect(texts[texts.length - 1]![2]).toBeLessThan(p.y + p.h / 2);
+  });
+});
+
+// A word wider than a line is split across lines instead of overflowing the pill (design system pillLayout).
+describe('a name with a word wider than the pill', () => {
+  const ROOM = PILL.maxWidth - PILL_CHROME.w;
+  const NO_SPACES = 'Supercalifragilisticexpialidocious_and_more_and_more_and_more'; // one word, ~800px at 1x
+  // The text widths below use the stand-in face measurePill falls back to without a canvas: half an em per character.
+  const width = (t: string, px = PILL.fontPx * d.labelScale) => t.length * px * 0.5;
+  const fakeCtx = () => {
+    const texts: Array<[string, number, number]> = [];
+    const ctx = new Proxy({} as Record<string, unknown>, {
+      get: (t, k: string) => (k in t ? t[k] : (k === 'fillText' ? (s: string, x: number, y: number) => { texts.push([s, x, y]); } : () => undefined)),
+      set: (t, k: string, v) => { t[k] = v; return true; },
+    }) as unknown as CanvasRenderingContext2D;
+    return { ctx, texts };
+  };
+
+  it('splits one long word with no spaces across lines, each inside the pill, the pill at most 420 wide at 1x', () => {
+    const p = measurePill(NO_SPACES, d, 1);
+    expect(p.lines.length).toBeGreaterThan(1);
+    expect(p.lines.join('')).toBe(NO_SPACES); // nothing lost, nothing added: the split is inside the word
+    for (const l of p.lines) expect(width(l)).toBeLessThanOrEqual(ROOM + 1e-6);
+    expect(p.w).toBeLessThanOrEqual(PILL.maxWidth);
+    expect(p.text).toBe(NO_SPACES); // the text shown has no space where the word was split
+  });
+  it('keeps the space where a line broke at one, and none inside a split word', () => {
+    const name = 'before ' + 'y'.repeat(40) + ' after'; // a space-break, a word split in two, then more words on its last piece
+    const p = measurePill(name, d, 1);
+    expect(p.text).toBe(name);
+    // The lines are slices of the name: after one that broke at a space the text has the space, after one cut inside a word nothing.
+    expect(pillText('before yyyyyy', ['before', 'yyy', 'yyy'])).toBe('before yyyyyy');
+    expect(pillText('ab cd  ef', ['ab', 'cd', 'ef'])).toBe('ab cd ef');
+  });
+  it('ends in an ellipsis past three lines, and the last line still fits', () => {
+    const p = measurePill('x'.repeat(500), d, 1);
+    expect(p.lines).toHaveLength(PILL.maxLines);
+    expect(p.lines[PILL.maxLines - 1]!.endsWith('\u2026')).toBe(true);
+    for (const l of p.lines) expect(width(l)).toBeLessThanOrEqual(ROOM + 1e-6);
+    expect(p.text.endsWith('\u2026')).toBe(true);
+  });
+  it('splits CJK text (no spaces) between characters, never inside one', () => {
+    const cjk = '这是一个非常长的群组名称没有空格这是一个非常长的群组名称没有空格这是一个非常长的群组名称没有空格';
+    const p = measurePill(cjk, d, 1);
+    expect(p.lines.length).toBeGreaterThan(1);
+    for (const l of p.lines) expect(Array.from(l).every((c) => cjk.includes(c) || c === '\u2026')).toBe(true);
+    const fam = '👨\u200d👩\u200d👧\u200d👦';
+    const emoji = measurePill(fam.repeat(30), d, 1);
+    expect(emoji.lines.length).toBeGreaterThan(1);
+    for (const l of emoji.lines) { const whole = l.replace('\u2026', ''); expect(whole).toBe(fam.repeat(whole.length / fam.length)); } // a family emoji is never cut in the middle
+  });
+  it('draws each line inside the pill, and zooming scales the text without changing the breaks', () => {
+    const [c] = layoutContainers([{ id: 'g', label: NO_SPACES, nodeIds: ['half'] }], nodes, [], d);
+    const p = c!.pill!;
+    for (const zoom of [1, 0.9, 0.6, 0.3]) {
+      const { ctx, texts } = fakeCtx();
+      drawPill(ctx, p, d, zoom);
+      const k = labelGrowth(zoom).idea, size = pillScaled(p, k);
+      expect(texts.map((t) => t[0])).toEqual(p.lines); // the same breaks at every zoom
+      for (const [line, x, y] of texts) {
+        expect(x).toBe(p.x);
+        expect(width(line, PILL.fontPx * d.labelScale * k)).toBeLessThanOrEqual(size.w - PILL_CHROME.w + 1e-6); // inside the pill's width
+        expect(y).toBeGreaterThan(p.y - size.h / 2);
+        expect(y).toBeLessThan(p.y + size.h / 2); // and between its top and bottom
+      }
+    }
+  });
+  it('widens the hull to the pill as before, and gives the fit the same pill', () => {
+    const [c] = layoutContainers([{ id: 'g', label: NO_SPACES, nodeIds: ['half'] }], nodes, [], d);
+    const grown = measurePill(NO_SPACES, d, PILL.maxGrow);
+    expect(c!.hull.x1 - c!.hull.x0).toBeGreaterThanOrEqual(grown.w + 2 * HULL.radius - 1e-6);
+    const [fit] = withPills([{ id: 'g', label: NO_SPACES, nodeIds: ['half'] }], d);
+    const p = measurePill(NO_SPACES, d, 1);
+    expect(fit!.pill).toEqual({ w: p.w, h: p.h });
   });
 });

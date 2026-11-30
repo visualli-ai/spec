@@ -343,6 +343,30 @@ try {
   const pb = await pillBox(pl);
   check('a long group name: the pill is drawn, whole, inside the view', pb.x1 > 0 && pb.x0 >= 0 && pb.y0 >= 0 && pb.x1 <= pb.vw && pb.y1 <= pb.vh, JSON.stringify(pb));
   check('…and it wraps (three lines: much taller than a one-line pill, which is about a third of its width)', pb.h > 70 && pb.h / pb.w > 0.12, `${Math.round(pb.w)} x ${Math.round(pb.h)}`);
+
+  // One long word with no spaces is split across the lines instead of running out of the pill: no label ink (#182140)
+  // outside the pill's box on the rows it spans, and the pill is still wrapped (tall) and in view.
+  const inkOutside = (pg, box) => pg.evaluate((b) => {
+    let n = 0;
+    for (const c of document.querySelectorAll('canvas')) {
+      const g = c.getContext('2d'), w = c.width, k = c.width / c.getBoundingClientRect().width;
+      const y0 = Math.max(0, Math.floor((b.y0 + 6) * k)), y1 = Math.min(c.height - 1, Math.floor((b.y1 - 6) * k));
+      if (y1 < y0) continue;
+      const d = g.getImageData(0, y0, w, y1 - y0 + 1).data;
+      for (let y = 0; y <= y1 - y0; y++) for (let x = 0; x < w; x++) {
+        const px = x / k; if (px >= b.x0 - 3 && px <= b.x1 + 3) continue;
+        const i = (y * w + x) * 4; if (d[i + 3] === 255 && Math.abs(d[i] - 24) < 6 && Math.abs(d[i + 1] - 33) < 6 && Math.abs(d[i + 2] - 64) < 6) n++;
+      }
+    }
+    return n;
+  }, box);
+  const ns = await ctx.newPage();
+  await ns.goto(`http://127.0.0.1:${port}/bench.html?doc=pill&pillname=nospace&theme=light&reveal=instant&controls=hidden`);
+  await ns.evaluate(() => window.__bench.ready); await ns.waitForTimeout(1200);
+  const nb = await pillBox(ns);
+  check('a long name with no spaces: the pill wraps (three lines) and is in view', nb.h > 70 && nb.x0 >= 0 && nb.x1 <= nb.vw && nb.y1 <= nb.vh, `${Math.round(nb.w)} x ${Math.round(nb.h)}`);
+  const stray = await inkOutside(ns, nb);
+  check('…and its text stays inside the pill (no label ink beside it on its rows)', stray === 0, `${stray} px`);
 } finally {
   await browser.close();
   await server.stop();
