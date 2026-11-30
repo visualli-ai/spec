@@ -21,6 +21,7 @@ import {
   getNodesForLayer,
   getSemanticAnchors,
   ideaColor,
+  ideaHighlight,
   motionVars,
   nodeRadii,
   ringsFor,
@@ -65,6 +66,7 @@ import { isDoubleTap, type TapMark } from './utils/backGesture';
 import type { ContainerGroup } from './components/KonvaContainerLayer';
 import type { AnimatorViewport } from './hooks/useLayerChoreography';
 import { useDesign } from './design/useDesign';
+import { withPills } from './design/containers';
 import { ideaMeasure } from './design/measure';
 import { paintVars, type IdeaPaint } from './components/Overlays';
 import { ensureDesignSystemStyles, loadCanvasFonts, type DesignSystemAssets } from './design/runtime';
@@ -219,7 +221,20 @@ export interface VisualliCanvasProps {
    * the free area (the design system's fitViewInset). Give it instead of starting the canvas after your chrome.
    */
   insets?: FrameInsets;
-  
+
+  /**
+   * Highlight mode (the design system's `ideaHighlight`): a list of idea ids. Listed ideas draw selected (ink outline,
+   * lift) and every other idea dimmed, to the same opacity on desktop and touch. `null` or omitted: no highlight. An empty
+   * list is no highlight either, unless `picking` is true (nothing chosen yet): then every idea is dimmed. Use it while
+   * choosing ideas for a group or a connector's source.
+   */
+  highlightedNodeIds?: string[] | null;
+  /**
+   * The host is picking ideas. The canvas and its ideas show a crosshair cursor (set on the canvas itself, so the host
+   * needs no `!important`), and an empty `highlightedNodeIds` dims every idea.
+   */
+  picking?: boolean;
+
   className?: string;
   style?: React.CSSProperties;
 }
@@ -303,7 +318,7 @@ export default function VisualliCanvas(props: VisualliCanvasProps) {
     // Backing out lands on each parent's fit view, as after stepping inside (handleNavigate keeps the same).
     const viewports = ids.slice(0, -1).map((id) => {
       const fitNodes = (() => { try { return getNodesForLayer(d, id, sizing); } catch { return [] as FlatNode[]; } })();
-      const v = calculateFitView(fitNodes, cw, ch, getContainersForLayer(d, id) as ContainerGroup[], insetsRef.current);
+      const v = calculateFitView(fitNodes, cw, ch, withPills(getContainersForLayer(d, id) as ContainerGroup[], design), insetsRef.current);
       return { centerX: v.centerX, centerY: v.centerY, zoomLevel: v.zoomLevel };
     });
     return { stack, viewports };
@@ -353,6 +368,8 @@ export default function VisualliCanvas(props: VisualliCanvasProps) {
       };
     } catch { return { flatNodes: [] as FlatNode[], connections: [] as MindMapConnection[], containers: [] as ContainerGroup[] }; }
     }, [doc, currentLayerId, sizing]);
+  // The containers as the fit sees them: each name's pill at 1x widens its hull and needs framing room (core's FitContainer).
+  const fitContainers = useMemo(() => withPills(containers, design), [containers, design.fontNote, design.labelScale, fontsReady]); // eslint-disable-line react-hooks/exhaustive-deps -- the pill depends on the note face and the label scale
     const viewport  = useViewportStore(s => ({
       centerX: s.centerX, centerY: s.centerY, zoomLevel: s.zoomLevel,
       canvasWidth: s.canvasWidth, canvasHeight: s.canvasHeight,
@@ -510,12 +527,12 @@ export default function VisualliCanvas(props: VisualliCanvasProps) {
     const cw = canvasSizeRef.current.width  || containerRef.current?.getBoundingClientRect().width  || 800;
     const ch = canvasSizeRef.current.height || containerRef.current?.getBoundingClientRect().height || 600;
     // Every layer, the root included, fits the same way (the design system's fit; never beyond VIEW.fitMax).
-    const { centerX, centerY, zoomLevel } = calculateFitView(flatNodes, cw, ch, containers, insetsRef.current);
+    const { centerX, centerY, zoomLevel } = calculateFitView(flatNodes, cw, ch, fitContainers, insetsRef.current);
     // Zoom limits (VIEW) apply relative to the fit, as in the design system's map.
     useViewportStore.getState().setFit(zoomLevel, centerX, centerY);
     setCenter(centerX, centerY);
     setZoom(zoomLevel);
-  }, [flatNodes, containers, setCenter, setZoom]);
+  }, [flatNodes, fitContainers, setCenter, setZoom]);
 
   // Keep ref in sync after every render so async callbacks always use latest closure
   fitToScreenRef.current = fitToScreen;
@@ -534,7 +551,7 @@ export default function VisualliCanvas(props: VisualliCanvasProps) {
     if (flatNodes.length === 0 || isTransitioningRef.current) return; // a layer change fits when it completes
     const s = useViewportStore.getState();
     const oldFit = { centerX: s.fitCenterX, centerY: s.fitCenterY, zoomLevel: s.fitScale };
-    const newFit = calculateFitView(flatNodes, canvasWidth, canvasHeight, containers, insetsRef.current);
+    const newFit = calculateFitView(flatNodes, canvasWidth, canvasHeight, fitContainers, insetsRef.current);
     const { centerX, centerY, zoomLevel } = refitView(s, oldFit, newFit);
     s.setFit(newFit.zoomLevel, newFit.centerX, newFit.centerY);
     setCenter(centerX, centerY);
@@ -614,7 +631,7 @@ export default function VisualliCanvas(props: VisualliCanvasProps) {
     // rather than the arbitrary zoom that happened to trigger the navigation.
     const cw = canvasSizeRef.current.width  || 800;
     const ch = canvasSizeRef.current.height || 600;
-    const fitVp = calculateFitView(flatNodes, cw, ch, containers, insetsRef.current);
+    const fitVp = calculateFitView(flatNodes, cw, ch, fitContainers, insetsRef.current);
     parentViewports.current.push({ centerX: fitVp.centerX, centerY: fitVp.centerY, zoomLevel: fitVp.zoomLevel });
 
     stepTargetRef.current = { paint: { topic: node.topic, custom: node.custom }, label: node.title };
@@ -624,7 +641,7 @@ export default function VisualliCanvas(props: VisualliCanvasProps) {
 
     diveInto(node, childLayerId, childNodes);
     return true;
-  }, [doc, currentLayerId, nodes, isAnimating, diveInto, sizing, flatNodes, containers]);
+  }, [doc, currentLayerId, nodes, isAnimating, diveInto, sizing, flatNodes, fitContainers]);
 
   /** Back out to the trail entry at `targetIndex`. Returns whether it started. */
   const handleNavigateBack = useCallback((targetIndex: number, via: LayerVia = 'trail'): boolean => {
@@ -805,6 +822,14 @@ export default function VisualliCanvas(props: VisualliCanvasProps) {
   const [bump, setBump] = useState(false);
   const bumpTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => { if (bumpTimerRef.current) clearTimeout(bumpTimerRef.current); }, []);
+  // While the host is picking ideas the cursor is a crosshair over the canvas and its ideas, and it changes the moment
+  // `picking` does, not on the next pointer move.
+  const pickingRef = useRef(!!props.picking);
+  pickingRef.current = !!props.picking;
+  useEffect(() => {
+    const c = stageRef.current?.container();
+    if (c) c.style.cursor = props.picking ? 'crosshair' : pointerNodeIdRef.current ? 'pointer' : '';
+  }, [props.picking]);
   const backGesturesRef = useRef(props.backGestures !== false);
   backGesturesRef.current = props.backGestures !== false;
   const goBackByGesture = () => {
@@ -900,7 +925,7 @@ export default function VisualliCanvas(props: VisualliCanvasProps) {
         onNodeHoverRef.current?.(hovered);
       }
       // Cursors as the design system's: an idea is a button (pointer); the canvas keeps the default.
-      stage.container().style.cursor = hovered ? 'pointer' : '';
+      stage.container().style.cursor = pickingRef.current ? 'crosshair' : hovered ? 'pointer' : '';
     }
 
     rendererHandleMouseMove(e);
@@ -1182,7 +1207,7 @@ export default function VisualliCanvas(props: VisualliCanvasProps) {
   return (
     <div
       ref={containerRef}
-      className={`vi-map${touchMode ? ' is-touch' : ''}${compact ? ' is-compact' : ''}${medium ? ' is-medium' : ''}${pinching ? ' is-pinching' : ''}${props.app ? ' is-app' : ''}${gestures === 'cooperative' ? ' is-cooperative' : ''}${bump ? ' is-bump' : ''} ${className}`}
+      className={`vi-map${touchMode ? ' is-touch' : ''}${compact ? ' is-compact' : ''}${medium ? ' is-medium' : ''}${pinching ? ' is-pinching' : ''}${props.app ? ' is-app' : ''}${gestures === 'cooperative' ? ' is-cooperative' : ''}${bump ? ' is-bump' : ''}${ideaHighlight(props.highlightedNodeIds, !!props.picking, '') !== null ? ' has-highlight' : ''}${props.picking ? ' is-crosshair' : ''} ${className}`}
       {...design.attrs}
       data-reveal={instantReveal ? 'instant' : undefined}
       role="group"
@@ -1242,6 +1267,8 @@ export default function VisualliCanvas(props: VisualliCanvasProps) {
               focusedNodeId={focusedNodeId}
               touch={touchMode}
               peekedNodeId={touchMode ? pinnedId : null}
+              highlightedNodeIds={props.highlightedNodeIds}
+              picking={props.picking}
             />
             {/* Container names above connectors and ideas, so nothing runs over them. */}
             <KonvaContainerLabelLayer containers={containers} connections={connections} design={design} />
