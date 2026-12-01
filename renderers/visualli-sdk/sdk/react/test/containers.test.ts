@@ -91,7 +91,7 @@ describe('a long group name', () => {
     const p = layoutContainers([{ id: 'g', label: LONG, nodeIds: ['half'] }], nodes, [], d)[0]!.pill!;
     const texts: Array<[string, number, number]> = [];
     const ctx = new Proxy({} as Record<string, unknown>, {
-      get: (t, k: string) => (k in t ? t[k] : (k === 'fillText' ? (s: string, x: number, y: number) => { texts.push([s, x, y]); } : () => undefined)),
+      get: (t, k: string) => (k in t ? t[k] : (k === 'fillText' ? (s: string, x: number, y: number) => { texts.push([s, x, y]); } : k === 'measureText' ? (s: string) => ({ width: s.length * Number(/([\d.]+)px/.exec(String(t.font))?.[1] ?? 26) * 0.5 }) : () => undefined)),
       set: (t, k: string, v) => { t[k] = v; return true; },
     }) as unknown as CanvasRenderingContext2D;
     drawPill(ctx, p, d, 1);
@@ -112,7 +112,7 @@ describe('a name with a word wider than the pill', () => {
   const fakeCtx = () => {
     const texts: Array<[string, number, number]> = [];
     const ctx = new Proxy({} as Record<string, unknown>, {
-      get: (t, k: string) => (k in t ? t[k] : (k === 'fillText' ? (s: string, x: number, y: number) => { texts.push([s, x, y]); } : () => undefined)),
+      get: (t, k: string) => (k in t ? t[k] : (k === 'fillText' ? (s: string, x: number, y: number) => { texts.push([s, x, y]); } : k === 'measureText' ? (s: string) => ({ width: s.length * Number(/([\d.]+)px/.exec(String(t.font))?.[1] ?? 26) * 0.5 }) : () => undefined)),
       set: (t, k: string, v) => { t[k] = v; return true; },
     }) as unknown as CanvasRenderingContext2D;
     return { ctx, texts };

@@ -776,6 +776,7 @@ export const CANVAS_STYLE = {
     },
     "labelMaxWidth": 420,
     "labelBorderWidth": 1.5,
+    "readableLetterSpacing": 0.02,
     "labelFill": "topic-stone",
     "labelBorder": "topic-stone-ring",
     "labelInk": "node-ink",

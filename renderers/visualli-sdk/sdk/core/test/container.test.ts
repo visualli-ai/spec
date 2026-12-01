@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import * as DS from '../../../../../design-system/geometry/container';
-import { HULL, PILL, PILL_CHROME, containerHull, labelCandidates, pillLayout, pillScaled, placeContainerLabel, connectorSamples, connectorGeometry, edgePath } from '../src/index';
+import { CANVAS_STYLE, HULL, PILL, PILL_CHROME, containerHull, labelCandidates, pillLayout, pillScaled, placeContainerLabel, connectorSamples, connectorGeometry, edgePath } from '../src/index';
 
 const repo = resolve(__dirname, '../../../../..');
 const read = (p: string) => readFileSync(p, 'utf8');
@@ -119,5 +119,13 @@ describe('the name pill', () => {
     expect(hull).toEqual(DS.containerHull(one, wide));
     expect(hull.x1 - hull.x0).toBeCloseTo(pillScaled(wide, PILL.maxGrow).w + 2 * HULL.radius, 6);
     expect((hull.x0 + hull.x1) / 2).toBeCloseTo(0, 6);
+  });
+});
+
+describe('the pill\'s letter-spacing in readable type', () => {
+  it('is what css/spec.css gives .vi-map__group-label', () => {
+    const css = read(`${repo}/design-system/css/spec.css`);
+    const em = +css.match(/\[data-type="readable"\][^{]*\.vi-map__group-label \{[^}]*letter-spacing: ([\d.]+)em/)![1]!;
+    expect(CANVAS_STYLE.group.readableLetterSpacing).toBe(em);
   });
 });

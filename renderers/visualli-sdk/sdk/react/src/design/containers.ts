@@ -17,6 +17,8 @@ import {
   containerHull,
   labelGrowth,
   nodeRadii,
+  PILL as PILL_RULE,
+  PILL_CHROME,
   pillLayout,
   pillScaled,
   placeContainerLabel,
@@ -49,6 +51,23 @@ function measurer(): CanvasRenderingContext2D | null {
   return measureCtx;
 }
 
+/** Readable type spaces the letters out (css/spec.css: letter-spacing on .vi-map__group-label), in em of the text size. */
+const pillSpacing = (d: Design): number => (d.comfort.readableType ? PILL.readableLetterSpacing : 0);
+/** The characters letter-spacing is added to: every one but combining marks, joiners and variation selectors. */
+const spaced = (t: string): number => Array.from(t).filter((ch) => !(/\p{M}/u.test(ch) || ch === '\u200d' || ch === '\ufe0f')).length;
+
+/** Asks for the face the pill is drawn in (once): a canvas measures and draws a fallback until a web face is in, and only
+ *  an explicit request loads the bold weight the pill uses. When it arrives `loadingdone` makes every layout run again
+ *  (design/runtime useFontsEpoch), so names are measured in the face they end up drawn in. */
+const askedFaces = new Set<string>();
+function requestFace(d: Design): void {
+  if (typeof document === 'undefined') return;
+  const font = pillFont(d, PILL.labelSize * d.labelScale);
+  if (askedFaces.has(font)) return;
+  askedFaces.add(font);
+  (document as Document & { fonts?: { load?: (f: string) => Promise<unknown> } }).fonts?.load?.(font)?.catch?.(() => undefined);
+}
+
 /** The text a pill's lines show: lines joined by the space they broke at, and by nothing where a long word was split. The
  *  lines are exact slices of the name (whitespace collapsed), so the character after each line says which it was. */
 export function pillText(name: string, lines: ReadonlyArray<string>): string {
@@ -71,10 +90,14 @@ export function pillText(name: string, lines: ReadonlyArray<string>): string {
  * pillScaled (the text grows with k, the padding and border don't). The lines are decided at 1x and never change with k.
  */
 export function measurePill(text: string, d: Design, k: number, c: CanvasRenderingContext2D | null = measurer()): PlacedPill {
+  requestFace(d);
+  // Exactly what drawPill draws: the same font string and size, and readable type's letter-spacing added to every
+  // character (the canvas measures without it, as the design system's own measure does).
+  const spacing = pillSpacing(d);
   const measure = (t: string, px: number): number => {
-    if (!c) return t.length * px * 0.5;
-    c.font = pillFont(d, px);
-    return c.measureText(t).width;
+    let w = t.length * px * 0.5;
+    if (c) { c.font = pillFont(d, px); w = c.measureText(t).width; }
+    return w + spaced(t) * spacing * px;
   };
   const p = pillLayout(text, measure, d.labelScale);
   const size = k === 1 ? p : pillScaled(p, k);
@@ -129,9 +152,13 @@ export function layoutContainers(
     if (!hull) continue;
     let pill: PlacedPill | null = null;
     if (size) {
-      const at = placeContainerLabel(hull, size, { ideas, connectors: lines, labels: placed });
+      // Placed at the pill's largest drawn size (PILL.maxGrow) - the size the hull was widened for and the fit leaves room
+      // for - so at any zoom the pill sits on the straight part of its edge and clear of what it was placed clear of,
+      // and it never hops while zooming. It is drawn from its centre at the size the zoom gives (drawPill).
+      const big = pillScaled(size, PILL_RULE.maxGrow);
+      const at = placeContainerLabel(hull, big, { ideas, connectors: lines, labels: placed });
       pill = { ...size, x: at.x, y: at.y, side: at.side };
-      placed.push({ x0: at.x - size.w / 2, x1: at.x + size.w / 2, y0: at.y - size.h / 2, y1: at.y + size.h / 2 });
+      placed.push({ x0: at.x - big.w / 2, x1: at.x + big.w / 2, y0: at.y - big.h / 2, y1: at.y + big.h / 2 });
     }
     out.push({ id: c.id, hull, pill });
   }
@@ -152,30 +179,39 @@ export function drawHull(c: CanvasRenderingContext2D, h: Hull, d: Design): void 
 
 /**
  * The name pill (above connectors and ideas), its text growing like idea labels when zoomed out (labelGrowth). `p` is
- * the pill at 1x (layoutContainers); its lines stay as they were wrapped, and only the text scales (pillScaled).
+ * the pill at 1x (layoutContainers): its lines stay as they were wrapped (one fillText per line, never wrapped again),
+ * and only the text scales (pillScaled: the padding and border don't).
+ *
+ * The pill is as wide as its widest line really is at the size drawn: a browser that rounds glyph advances makes text at
+ * this size a little wider than k x the text at 1x, so the width is measured here, with the font and letter-spacing the
+ * text is drawn with, and rounded up (never clipping a last glyph).
  */
 export function drawPill(c: CanvasRenderingContext2D, p: PlacedPill, d: Design, zoom: number): void {
   const k = labelGrowth(zoom).idea;
-  const size = k === 1 ? p : pillScaled(p, k);
+  const scaled = k === 1 ? p : pillScaled(p, k);
+  const px = PILL.labelSize * d.labelScale * k, lh = px * PILL.labelLineHeight;
   const contrast = d.theme.startsWith('contrast');
   const bw = contrast ? PILL.contrastLabelBorderWidth : PILL.labelBorderWidth;
   c.save();
+  c.font = pillFont(d, px);
+  if ('letterSpacing' in c) (c as unknown as { letterSpacing: string }).letterSpacing = `${(pillSpacing(d) * px).toFixed(3)}px`;
+  let widest = 0;
+  for (const line of p.lines) widest = Math.max(widest, c.measureText(line).width);
+  const w = Math.ceil(Math.max(scaled.w, widest + PILL_CHROME.w)), h = scaled.h;
   c.beginPath();
   // One line is a full pill; a name that wraps keeps the rounded ends (the CSS radius-pill) at half its height.
-  c.roundRect(p.x - size.w / 2 + bw / 2, p.y - size.h / 2 + bw / 2, size.w - bw, size.h - bw, (size.h - bw) / 2);
+  c.roundRect(p.x - w / 2 + bw / 2, p.y - h / 2 + bw / 2, w - bw, h - bw, (h - bw) / 2);
   c.fillStyle = d.tokens[PILL.labelFill]!;
   c.fill();
   c.lineWidth = bw;
   c.strokeStyle = d.tokens[contrast ? PILL.contrastLabelBorder : PILL.labelBorder]!;
   c.stroke();
-  const px = PILL.labelSize * d.labelScale * k, lh = px * PILL.labelLineHeight;
-  c.font = pillFont(d, px);
   c.fillStyle = d.tokens[PILL.labelInk]!;
   c.textAlign = 'center';
   c.textBaseline = 'middle';
   // Each line is centred in its own row: the first row starts below the border and the top padding (the padding is
   // uneven, top < bottom, which for one line is the same nudge as before).
-  const top = p.y - size.h / 2 + PILL.labelBorderWidth + PILL.labelPadding.top;
+  const top = p.y - h / 2 + PILL.labelBorderWidth + PILL.labelPadding.top;
   for (let i = 0; i < p.lines.length; i++) c.fillText(p.lines[i]!, p.x, top + (i + 0.5) * lh);
   c.restore();
 }

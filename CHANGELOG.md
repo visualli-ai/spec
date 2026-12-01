@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.19 — 2026-12-01
+
+**Conforms to design system 0.3.7** (the sync that draws a group name's lines one per line, #80).
+
+### Fixed
+- **A group's name is measured and drawn in the same face, and its pill always holds the text** (e.g. "this is a long name that i want to enter in this group"). The canvas pill now follows the design system's fix: in readable type the name is measured with the letter-spacing it is drawn with (`CANVAS_STYLE.group.readableLetterSpacing`, from `css/spec.css`; it was drawn and measured without, so the lines and the pill differed from the design system's), the face it is drawn in is asked for so the bold weight loads and every name is measured again when it arrives (the fit's pills too, which only waited for the first load), and the pill is as wide as its widest line really is at the size drawn, rounded up to whole pixels (a browser that rounds glyph advances makes text at a zoom a little wider than the same text at 100% scaled). It draws exactly the lines `pillLayout` decided, one `fillText` each, never wrapped again at any zoom. A name's spot is now chosen for the pill's largest drawn size (`PILL.maxGrow`), the size the hull is widened for, so at any zoom the pill stays on the straight part of its edge and clear of the ideas and connectors it was placed clear of.
 ## 0.2.18 — 2026-11-30
 
 **Conforms to design system 0.3.7** (the sync that splits a group name's long word across lines, #78).
