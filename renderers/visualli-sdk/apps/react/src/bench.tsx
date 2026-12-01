@@ -37,10 +37,12 @@ const FROM_FILE = params.get('doc') === 'file';
 const NO_PARENT = params.get('doc') === 'noparent';
 // ?doc=pill: two ideas in a group whose name is long (it wraps to three lines in its pill, and the hull widens for it).
 const PILL_DOC = params.get('doc') === 'pill';
-// ?pillname=nospace: the group's name is one long word with no spaces (it is split across lines).
+// ?pillname=nospace: the group's name is one long word with no spaces (it is split across lines); =report: the name from a bug report.
 const PILL_NAME = params.get('pillname') === 'nospace'
   ? 'Supercalifragilisticexpialidocious_and_more_and_more_and_more_and_more_and_more'
-  : 'this is a test test very long group name that keeps going and going well past the old limit to see how it wraps';
+  : params.get('pillname') === 'report'
+    ? 'this is a long name that i want to enter in this group'
+    : 'this is a test test very long group name that keeps going and going well past the old limit to see how it wraps';
 const COMFORT_FLAGS = (params.get('comfort') ?? '').split(',').filter(Boolean);
 // ?comfort=readable,large,reduced
 const COMFORT = { readableType: COMFORT_FLAGS.includes('readable'), largerText: COMFORT_FLAGS.includes('large'), reducedMotion: COMFORT_FLAGS.includes('reduced') };

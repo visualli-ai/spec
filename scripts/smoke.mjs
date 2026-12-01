@@ -367,6 +367,17 @@ try {
   check('a long name with no spaces: the pill wraps (three lines) and is in view', nb.h > 70 && nb.x0 >= 0 && nb.x1 <= nb.vw && nb.y1 <= nb.vh, `${Math.round(nb.w)} x ${Math.round(nb.h)}`);
   const stray = await inkOutside(ns, nb);
   check('…and its text stays inside the pill (no label ink beside it on its rows)', stray === 0, `${stray} px`);
+
+  // A name that wraps in every face the canvas draws it in (note face, readable type, large type): the pill is drawn whole,
+  // in view, and no label ink falls outside it on its rows.
+  for (const comfort of ['', 'readable', 'large', 'readable,large']) {
+    const cp = await ctx.newPage();
+    await cp.goto(`http://127.0.0.1:${port}/bench.html?doc=pill&pillname=report&theme=light&reveal=instant&controls=hidden${comfort ? `&comfort=${comfort}` : ''}`);
+    await cp.evaluate(() => window.__bench.ready); await cp.waitForTimeout(1200);
+    const cb = await pillBox(cp), cs = await inkOutside(cp, cb);
+    check(`a name that wraps (${comfort || 'note face'}): the pill is in view and holds its text`, cb.x0 >= 0 && cb.x1 <= cb.vw && cb.y1 <= cb.vh && cb.w > 100 && cs === 0, `${Math.round(cb.w)} x ${Math.round(cb.h)}, ${cs} stray px`);
+    await cp.close();
+  }
 } finally {
   await browser.close();
   await server.stop();

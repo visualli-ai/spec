@@ -69,7 +69,7 @@ import { useDesign } from './design/useDesign';
 import { withPills } from './design/containers';
 import { ideaMeasure } from './design/measure';
 import { paintVars, type IdeaPaint } from './components/Overlays';
-import { ensureDesignSystemStyles, loadCanvasFonts, type DesignSystemAssets } from './design/runtime';
+import { ensureDesignSystemStyles, loadCanvasFonts, useFontsEpoch, type DesignSystemAssets } from './design/runtime';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -252,6 +252,7 @@ export default function VisualliCanvas(props: VisualliCanvasProps) {
   const isDark = design.isDark;
   const [fontSheet] = useState(() => ensureDesignSystemStyles({ fontBaseUrl: props.fontBaseUrl, loadWebFonts: props.loadWebFonts }));
   const [fontsReady, setFontsReady] = useState(false);
+  const fontsEpoch = useFontsEpoch(); // bumps whenever a web face finishes loading, late ones included
   useEffect(() => { let live = true; loadCanvasFonts(fontSheet).then(() => { if (live) setFontsReady(true); }); return () => { live = false; }; }, [fontSheet]);
 
   // Read file if provided (handles both File objects and string paths)
@@ -369,7 +370,7 @@ export default function VisualliCanvas(props: VisualliCanvasProps) {
     } catch { return { flatNodes: [] as FlatNode[], connections: [] as MindMapConnection[], containers: [] as ContainerGroup[] }; }
     }, [doc, currentLayerId, sizing]);
   // The containers as the fit sees them: each name's pill at 1x widens its hull and needs framing room (core's FitContainer).
-  const fitContainers = useMemo(() => withPills(containers, design), [containers, design.fontNote, design.labelScale, fontsReady]); // eslint-disable-line react-hooks/exhaustive-deps -- the pill depends on the note face and the label scale
+  const fitContainers = useMemo(() => withPills(containers, design), [containers, design.fontNote, design.labelScale, design.comfort.readableType, fontsReady, fontsEpoch]); // eslint-disable-line react-hooks/exhaustive-deps -- the pill depends on the face it is drawn in (note face, label scale, readable type's spacing), measured again when fonts load
     const viewport  = useViewportStore(s => ({
       centerX: s.centerX, centerY: s.centerY, zoomLevel: s.zoomLevel,
       canvasWidth: s.canvasWidth, canvasHeight: s.canvasHeight,

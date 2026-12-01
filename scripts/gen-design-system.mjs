@@ -130,6 +130,8 @@ const canvasStyle = {
     labelPadding: { top: groupPad[0], x: groupPad[1], bottom: groupPad[2] ?? groupPad[0] },
     labelMaxWidth: +gl(/max-width: (\d+)px/, 'max-width')[1],
     labelBorderWidth: +gl(/border: ([\d.]+)px solid/, 'border width')[1],
+    // Readable type spaces letters out: the pill's text is drawn and measured with it (em of the text size).
+    readableLetterSpacing: +pick(/\[data-type="readable"\][^{]*\.vi-map__group-label \{[^}]*letter-spacing: ([\d.]+)em/, 'readable group label letter-spacing')[1],
     labelFill: gl(/background: var\(--([\w-]+)\)/, 'background token')[1],
     labelBorder: gl(/border: [\d.]+px solid var\(--([\w-]+)\)/, 'border token')[1],
     labelInk: gl(/[^-]color: var\(--([\w-]+)\)/, 'text colour token')[1],
