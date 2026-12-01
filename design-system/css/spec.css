@@ -89,8 +89,7 @@ button.vi-node { cursor: pointer; }
 .vi-map__group rect { fill: none; stroke: var(--line-strong); stroke-width: 1.5; stroke-dasharray: 10 6; }
 .vi-map__group-label { position: absolute; transform: translate(-50%, -50%); z-index: 2; max-width: 420px; box-sizing: border-box; padding: 6px 22px 8px; background: var(--topic-stone); border: 1.5px solid var(--topic-stone-ring); border-radius: var(--radius-pill); font: 700 22px/1.1 var(--font-note); color: var(--node-ink); text-align: center; overflow: hidden; pointer-events: none; font-size: calc(26px * var(--vi-label-scale) * var(--vi-ninv, 1)); }
 .vi-map__group-label { max-width: calc(420px * var(--vi-ninv, 1)); }
-.vi-map__group-label { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow-wrap: anywhere; }
-.vi-map__group-label.is-one-line { display: block; white-space: nowrap; text-overflow: ellipsis; }
+.vi-map__group-line { display: block; white-space: nowrap; }
 [data-theme^="contrast"] .vi-map__group-label { border: 2px solid var(--line-strong); }
 .vi-map__slot { position: absolute; transform: translate(-50%, -50%); }
 .vi-map.is-reveal .vi-map__slot { animation: vi-bloom var(--duration-reveal) var(--ease-bloom) backwards; }
