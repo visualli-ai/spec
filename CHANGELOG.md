@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.20 — 2026-12-03
+
+**Conforms to design system 0.3.7** (the sync that sets the Eraser's ring cursor through `--vi-eraser-cursor`, #82).
+
+### Fixed
+- **A press in a field on the map keeps the field's focus.** The map takes the keyboard focus on a press (for its keys) and left only buttons, links and inputs alone, so a press in a `textarea` (or a `select`, or editable text) a host puts on the map moved the focus to the map. On a phone each tap in such a field dropped the keyboard and the next brought it back, and no word in it could be selected (the Visualli web app's Summary sheet in edit mode). Fields keep their focus now (`input`, `textarea`, `select`, editable text, and what is inside them); a press anywhere else still focuses the map. The design system's rule (*Canvas language*, SPEC).
+
 ## 0.2.19 — 2026-12-01
 
 **Conforms to design system 0.3.7** (the sync that draws a group name's lines one per line, #80).
