@@ -70,6 +70,7 @@ import { withPills } from './design/containers';
 import { ideaMeasure } from './design/measure';
 import { paintVars, type IdeaPaint } from './components/Overlays';
 import { ensureDesignSystemStyles, loadCanvasFonts, useFontsEpoch, type DesignSystemAssets } from './design/runtime';
+import { pressTakesMapFocus } from './pressFocus';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -1216,7 +1217,7 @@ export default function VisualliCanvas(props: VisualliCanvasProps) {
       onKeyDown={handleKeyDown}
       // Focusable by pointer so Esc / + / - / 0 work after clicking the map (Tab order is the mirrored ideas).
       tabIndex={-1}
-      onPointerDownCapture={(e) => { onPinchDown(e); if (!(e.target as HTMLElement).closest('button, a, input')) containerRef.current?.focus({ preventScroll: true }); }}
+      onPointerDownCapture={(e) => { onPinchDown(e); if (pressTakesMapFocus(e.target)) containerRef.current?.focus({ preventScroll: true }); }}
       onPointerMoveCapture={onPinchMove}
       onPointerUpCapture={onPinchUp}
       onPointerCancelCapture={onPinchUp}
