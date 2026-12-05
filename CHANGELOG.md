@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.21 — 2026-12-05
+
+**Conforms to design system 0.3.7** (no design-system change: an SDK-only fix).
+
+### Fixed
+- **A term in a peek's bullet is shown once, never repeated.** `PeekMarkdown` handed what `renderText` returned (the term buttons and the text around them, keyed 0, 1, ...) to markdown-to-jsx as-is, where it sits beside the bullet's other children (its **bold** text, also keyed 0, 1, ...). React warned of children with the same key and, on a re-render (hovering, panning), repeated or dropped them: a peek in the browser extension, on Chrome and Edge, showed *ChlorophyllChlorophyllChlorophyll...* in place of *Chlorophyll absorbs red and blue light, reflects green*. Each text node's decoration is now one element keyed by markdown-to-jsx's own `state.key`, so any host's `renderText` is safe. No API change; the test checks the element tree itself (`test/peekMarkdown.test.tsx`), which static HTML can't show.
+
 ## 0.2.20 — 2026-12-03
 
 **Conforms to design system 0.3.7** (the sync that sets the Eraser's ring cursor through `--vi-eraser-cursor`, #82).

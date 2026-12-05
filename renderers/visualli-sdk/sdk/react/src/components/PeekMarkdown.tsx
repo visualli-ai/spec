@@ -13,7 +13,7 @@
 // Dependencies: markdown-to-jsx. No colours or type here: the design system's CSS styles the elements.
 
 import React from 'react';
-import Markdown, { RuleType } from 'markdown-to-jsx/react';
+import Markdown, { RuleType, type MarkdownToJSX } from 'markdown-to-jsx/react';
 
 export interface PeekMarkdownProps {
   /** The description, as Markdown (or plain text). */
@@ -22,22 +22,26 @@ export interface PeekMarkdownProps {
   renderText?: (run: string) => React.ReactNode;
 }
 
+/**
+ * The Markdown options the peek renders with. Each text node's decoration is one keyed element (`state.key`, the
+ * key markdown-to-jsx gives that node): what `renderText` returns sits beside the node's siblings (a bullet's
+ * **bold**, ...), so unkeyed or index-keyed pieces would share keys with them, and React then repeats or drops
+ * children on a re-render ("ChlorophyllChlorophyll..." in place of the bullet).
+ */
+export function peekMarkdownOptions(renderText?: (run: string) => React.ReactNode): MarkdownToJSX.Options {
+  return {
+    disableParsingRawHTML: true,
+    // No wrapper element: one line of plain text stays just the text, inside the peek body.
+    wrapper: React.Fragment,
+    overrides: { a: { props: { target: '_blank', rel: 'noopener noreferrer nofollow' } } },
+    renderRule(next, node, _renderChildren, state) {
+      if (node.type === RuleType.image) return null;
+      if (node.type === RuleType.text && renderText) return <React.Fragment key={state.key}>{renderText(node.text)}</React.Fragment>;
+      return next();
+    },
+  };
+}
+
 export function PeekMarkdown({ text, renderText }: PeekMarkdownProps) {
-  return (
-    <Markdown
-      options={{
-        disableParsingRawHTML: true,
-        // No wrapper element: one line of plain text stays just the text, inside the peek body.
-        wrapper: React.Fragment,
-        overrides: { a: { props: { target: '_blank', rel: 'noopener noreferrer nofollow' } } },
-        renderRule(next, node) {
-          if (node.type === RuleType.image) return null;
-          if (node.type === RuleType.text && renderText) return renderText(node.text);
-          return next();
-        },
-      }}
-    >
-      {text}
-    </Markdown>
-  );
+  return <Markdown options={peekMarkdownOptions(renderText)}>{text}</Markdown>;
 }
