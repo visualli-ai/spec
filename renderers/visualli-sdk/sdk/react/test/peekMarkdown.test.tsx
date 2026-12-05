@@ -6,7 +6,8 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import type { FlatNode, SemanticAnchor } from '@visualli/core';
-import { PeekMarkdown } from '../src/components/PeekMarkdown';
+import { compiler } from 'markdown-to-jsx/react';
+import { PeekMarkdown, peekMarkdownOptions } from '../src/components/PeekMarkdown';
 import { PeekCard, PeekSheet } from '../src/components/Overlays';
 
 const html = (el: React.ReactElement) => renderToStaticMarkup(el);
@@ -79,6 +80,31 @@ describe('the peek card and sheet', () => {
     const out = html(<PeekCard node={node('Qubits are fragile.')} anchors={[qubits]} />);
     expect(out).toContain('class="vi-anchor"');
     expect(out).not.toContain('<ul>');
+  });
+
+  // A term at the start of a bullet followed by bold text: renderText's pieces used to sit beside the bullet's own
+  // children with the same keys (0, 1, ...), and React then repeated or dropped children on each re-render: a peek
+  // in the browser extension showed "ChlorophyllChlorophyllChlorophyll..." in place of the bullet. Static HTML
+  // can't show that (keys don't reach it), so the element tree itself is checked: no two siblings share a key.
+  it('gives every piece of a bullet its own key, so a re-render never repeats a term', () => {
+    const text = '- Two stages: **light reactions** then Calvin cycle\n- Chlorophyll absorbs **red and blue** light, reflects green';
+    const pieces = (run: string) => run.split(/(Chlorophyll|Calvin cycle)/).filter(Boolean).map((p, i) =>
+      /^(Chlorophyll|Calvin cycle)$/.test(p) ? <button key={i}>{p}</button> : <React.Fragment key={i}>{p}</React.Fragment>);
+    const clashes: string[] = [];
+    const walk = (n: React.ReactNode): void => {
+      if (Array.isArray(n)) {
+        const seen = new Set<string>();
+        for (const c of n) {
+          if (React.isValidElement(c) && c.key != null) { if (seen.has(c.key)) clashes.push(c.key); seen.add(c.key); }
+          walk(c);
+        }
+      } else if (React.isValidElement(n)) walk((n.props as { children?: React.ReactNode }).children);
+    };
+    walk(compiler(text, peekMarkdownOptions(pieces)));
+    expect(clashes).toEqual([]);
+    const card = html(<PeekCard node={node(text)} anchors={[{ word: 'Chlorophyll', description: 'The green pigment.' }]} />);
+    expect(card.match(/Chlorophyll/g)).toHaveLength(1);
+    expect(card).toContain(' absorbs <strong>red and blue</strong> light, reflects green');
   });
 
   it('a host that passes renderContent still replaces the body', () => {
