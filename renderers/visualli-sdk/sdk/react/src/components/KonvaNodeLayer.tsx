@@ -41,6 +41,9 @@ export interface KonvaNodeLayerProps {
   highlightedNodeIds?: readonly string[] | null;
   /** The host is picking ideas (for a group, a connector): an empty highlight list then dims every idea. */
   picking?: boolean;
+  /** The idea whose title the host is editing in a field of its own: its label (text and category icon) isn't drawn
+   *  (IdeaState.editingTitle). */
+  editingTitleNodeId?: string | null;
 }
 
 const sameIds = (a: readonly string[] | null, b: readonly string[] | null): boolean => a === b || (!!a && !!b && a.length === b.length && a.every((id, i) => id === b[i]));
@@ -64,6 +67,7 @@ export default function KonvaNodeLayer({
   peekedNodeId = null,
   highlightedNodeIds = null,
   picking = false,
+  editingTitleNodeId = null,
 }: KonvaNodeLayerProps) {
   const layerRef = useRef<Konva.Layer | null>(null);
   const fonts = useFontsEpoch();
@@ -105,7 +109,7 @@ export default function KonvaNodeLayer({
   }, [hoveredNodeId, pressedNodeId, selectedNodeId, hlIds, design.comfort.reducedMotion, layerBlooms(nodes.length), tweens, frames]); // eslint-disable-line react-hooks/exhaustive-deps
   useLayoutEffect(() => clock?.subscribe(() => frames.run()), [clock, frames]);
 
-  useLayoutEffect(() => { layerRef.current?.batchDraw(); }, [nodes, index, design, fonts, hoveredNodeId, pressedNodeId, selectedNodeId, focusedNodeId, isDragging, touch, peekedNodeId, hlIds, picking]);
+  useLayoutEffect(() => { layerRef.current?.batchDraw(); }, [nodes, index, design, fonts, hoveredNodeId, pressedNodeId, selectedNodeId, focusedNodeId, isDragging, touch, peekedNodeId, hlIds, picking, editingTitleNodeId]);
 
   const sceneFunc = (ctx: { _context: CanvasRenderingContext2D }, shape: Konva.Shape) => {
     const stage = shape.getStage();
@@ -131,6 +135,7 @@ export default function KonvaNodeLayer({
       const hl = hlOn ? ideaHighlight(hlIds, picking, n.id) : null;
       st.selected = n.id === selectedNodeId || hl === 'selected';
       st.focused = n.id === focusedNodeId;
+      st.editingTitle = n.id === editingTitleNodeId;
       st.dimmed = hlOn ? hl === 'dimmed' : dimOthers && n.id !== highlighted;
       if (tweens.has(n.id)) { const p = tweens.progress(n.id, now); st.lift = p.lift; st.ring = p.ring; } else { st.lift = undefined; st.ring = undefined; }
       st.arrival = arriving && clock!.node(n.id, n.x, n.y, now, arrival) ? arrival : null;

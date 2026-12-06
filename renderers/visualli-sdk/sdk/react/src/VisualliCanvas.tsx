@@ -236,6 +236,15 @@ export interface VisualliCanvasProps {
    * needs no `!important`), and an empty `highlightedNodeIds` dims every idea.
    */
   picking?: boolean;
+  /**
+   * The idea whose title the host is editing in a field of its own (e.g. an edit mode's inline rename). The canvas
+   * doesn't draw that idea's label (its text and its category's icon), so there is one copy: the host's field. As the
+   * design system's editor does, the host shows an idea's category icon above its field, muted
+   * (`CATEGORY_ICON.editingOpacity`, drawn from `CATEGORY_ICONS`), never as part of the text. Size the idea
+   * with its icon row as the person types (`ideaSize(..., categoryHead(category))`). `null` or omitted: no title is
+   * being edited.
+   */
+  editingTitleNodeId?: string | null;
 
   className?: string;
   style?: React.CSSProperties;
@@ -1272,6 +1281,7 @@ export default function VisualliCanvas(props: VisualliCanvasProps) {
               peekedNodeId={touchMode ? pinnedId : null}
               highlightedNodeIds={props.highlightedNodeIds}
               picking={props.picking}
+              editingTitleNodeId={props.editingTitleNodeId}
             />
             {/* Container names above connectors and ideas, so nothing runs over them. */}
             <KonvaContainerLabelLayer containers={containers} connections={connections} design={design} />

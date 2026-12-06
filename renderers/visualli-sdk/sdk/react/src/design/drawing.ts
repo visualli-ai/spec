@@ -126,6 +126,10 @@ export interface IdeaState {
   ring?: number;
   /** Arrival look mid-reveal (bloom); null/omitted once arrived. */
   arrival?: Arrival | null;
+  /** The host is editing this idea's title in a field of its own: the idea's label (its text and its category's icon)
+   *  isn't drawn. The host's field shows the text, with the icon above it at CATEGORY_ICON.editingOpacity (category.ts),
+   *  as the design system's own editor does. */
+  editingTitle?: boolean;
 }
 export const IDLE: IdeaState = { hovered: false, pressed: false, selected: false, focused: false, dimmed: false };
 
@@ -300,9 +304,10 @@ export function drawIdea(c: CanvasRenderingContext2D, node: FlatNode, d: Design,
   // Label: the design system's labelLayout (idea.ts) — grown for the zoom first, then wrapped inside the idea's label
   // box, so a grown label takes more lines instead of crossing the outline. A category's icon (category.ts) sits in a
   // row above the lines, the whole block centred; when the label would be too small to read (detail.ts labelDetail),
-  // the icon is drawn alone, centred, unless the idea is hovered, selected or focused.
+  // the icon is drawn alone, centred, unless the idea is hovered, selected or focused. While the host edits the title
+  // (st.editingTitle) the label isn't drawn at all: the host's field holds the text and the icon.
   const cat = node.category;
-  if (detailed && (node.title || cat)) {
+  if (detailed && !st.editingTitle && (node.title || cat)) {
     const lay = ideaLabelLayout(node, d, zoom);
     const px = lay.px, lines = node.title ? lay.lines : [], lh = lay.lineHeight, head = cat ? lay.head : 0;
     const ink = d.tokens['node-ink']!;
