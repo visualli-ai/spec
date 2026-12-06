@@ -44,9 +44,7 @@ import type { FitContainer, FitResult, FrameInsets, LayerVia } from '@visualli/c
 /** Room (px) kept between the depth trail and the ideas a fit frames. */
 const TRAIL_CLEARANCE = 12;
 
-import { useNodeStore }        from './stores/useNodeStore';
-import { useViewportStore }    from './stores/useViewportStore';
-import { useSelectionStore }   from './stores/stores';
+import { useNodeStore, useViewportStore, useSelectionStore, useCanvasStores, CanvasStoresContext, pageStores, type CanvasStores } from './stores/stores';
 
 import { useKonvaRenderer }          from './hooks/useKonvaRenderer';
 import { useLayerChoreography }      from './hooks/useLayerChoreography';
@@ -230,6 +228,13 @@ export interface VisualliCanvasProps {
   insets?: FrameInsets;
 
   /**
+   * The stores this map keeps its view, ideas, selection and render quality in (createCanvasStores()). Without it the
+   * map uses the page-wide stores, which the exported hooks' getState / setState also act on. Give each map its own
+   * when a page shows more than one, so they never move or redraw each other (VisualliRenderer always does).
+   */
+  stores?: CanvasStores;
+
+  /**
    * Highlight mode (the design system's `ideaHighlight`): a list of idea ids. Listed ideas draw selected (ink outline,
    * lift) and every other idea dimmed, to the same opacity on desktop and touch. `null` or omitted: no highlight. An empty
    * list is no highlight either, unless `picking` is true (nothing chosen yet): then every idea is dimmed. Use it while
@@ -257,7 +262,20 @@ export interface VisualliCanvasProps {
 
 // ── Component ─────────────────────────────────────────────────────────────────
 
+/**
+ * The map. Its view, ideas, selection and render quality live in `props.stores` (createCanvasStores()), or in the
+ * page-wide stores when none are given; everything it renders reads them through useCanvasStores().
+ */
 export default function VisualliCanvas(props: VisualliCanvasProps) {
+  return (
+    <CanvasStoresContext.Provider value={props.stores ?? pageStores}>
+      <VisualliCanvasBody {...props} />
+    </CanvasStoresContext.Provider>
+  );
+}
+
+function VisualliCanvasBody(props: VisualliCanvasProps) {
+  const viewportApi = useCanvasStores().viewport;
   const { insets, chromaticImmersion = IMMERSION.defaultOn, onNodeClick, onLayerChange, onNodeHover, renderOverlay, renderNodeContent, navigationStackTop, navigationStackLeft, className = '', style } = props;
   // The host's hover callback, read through a ref so the stage's pointer handlers stay stable when it changes.
   const onNodeHoverRef = useRef(onNodeHover);
@@ -587,7 +605,7 @@ export default function VisualliCanvas(props: VisualliCanvasProps) {
     // Every layer, the root included, fits the same way (the design system's fit; never beyond VIEW.fitMax).
     const { centerX, centerY, zoomLevel } = fitLayer(flatNodes, cw, ch, fitContainers);
     // Zoom limits (VIEW) apply relative to the fit, as in the design system's map.
-    useViewportStore.getState().setFit(zoomLevel, centerX, centerY);
+    viewportApi.getState().setFit(zoomLevel, centerX, centerY);
     setCenter(centerX, centerY);
     setZoom(zoomLevel);
   }, [flatNodes, fitContainers, setCenter, setZoom]);
@@ -607,7 +625,7 @@ export default function VisualliCanvas(props: VisualliCanvasProps) {
     if (!canvasWidth || !canvasHeight) return;
     if (!didFitAfterMeasureRef.current) { didFitAfterMeasureRef.current = true; fitToScreenRef.current(); return; }
     if (flatNodes.length === 0 || isTransitioningRef.current) return; // a layer change fits when it completes
-    const s = useViewportStore.getState();
+    const s = viewportApi.getState();
     const oldFit = { centerX: s.fitCenterX, centerY: s.fitCenterY, zoomLevel: s.fitScale };
     const newFit = fitLayer(flatNodes, canvasWidth, canvasHeight, fitContainers);
     const { centerX, centerY, zoomLevel } = refitView(s, oldFit, newFit);
@@ -863,7 +881,7 @@ export default function VisualliCanvas(props: VisualliCanvasProps) {
     setPinnedId(node.id);
     setSheetExpanded(false);
     setHoveredNode(null);
-    const vp = useViewportStore.getState();
+    const vp = viewportApi.getState();
     const ch = canvasSizeRef.current.height || vp.canvasHeight;
     const sh = Math.min(SHEET.maxHeight, Math.round(ch * SHEET.heightRatio));
     const screenY = (node.y - vp.centerY) * vp.zoomLevel + ch / 2;
@@ -1078,7 +1096,7 @@ export default function VisualliCanvas(props: VisualliCanvasProps) {
     touchPointsRef.current.set(e.pointerId, localOf(e));
     if (touchPointsRef.current.size !== 2 || isTransitioningRef.current || isAnimating()) return;
     const [a, b] = [...touchPointsRef.current.values()];
-    const vp = useViewportStore.getState();
+    const vp = viewportApi.getState();
     pinchRef.current = { d0: Math.hypot(a.x - b.x, a.y - b.y), m0: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, z0: vp.zoomLevel, c0: { x: vp.centerX, y: vp.centerY } };
     // The first finger's press becomes part of the pinch: no tap, pan or drag comes of it.
     rendererCancelPan();
@@ -1096,7 +1114,7 @@ export default function VisualliCanvas(props: VisualliCanvasProps) {
     const p = pinchRef.current;
     if (!p || touchPointsRef.current.size < 2) return;
     const [a, b] = [...touchPointsRef.current.values()];
-    const fit = useViewportStore.getState().fitScale;
+    const fit = viewportApi.getState().fitScale;
     const z = pinchZoom(p.z0 / fit, p.d0, Math.hypot(a.x - b.x, a.y - b.y)) * fit; // VIEW's limits relative to the fit
     const m = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
     const cw = canvasSizeRef.current.width || containerRef.current?.clientWidth || 800;

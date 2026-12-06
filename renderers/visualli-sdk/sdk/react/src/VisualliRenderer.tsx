@@ -18,6 +18,7 @@
 import React, { useEffect, useRef, useState, useMemo } from 'react';
 import type { VisualliDocument, Comfort, ThemeInput, TopicName, LayerVia } from '@visualli/core';
 import { blobPath, parseVisualliFile, shapeForLevel, IMMERSION } from '@visualli/core';
+import { createCanvasStores } from './stores/stores';
 import VisualliCanvas from './VisualliCanvas';
 import { useDesign } from './design/useDesign';
 import { ensureDesignSystemStyles, type DesignSystemAssets } from './design/runtime';
@@ -372,6 +373,9 @@ export default function VisualliRenderer({
   // Resolve once here so the empty / loading / error states carry the same theme attributes as the map.
   const design = useDesign({ theme, comfort, respectForcedColors });
   useState(() => { ensureDesignSystemStyles({ fontBaseUrl, loadWebFonts }); return true; });
+  // Each map keeps its own view, ideas and selection, so several on one page never move each other.
+  const [stores] = useState(createCanvasStores);
+
 
   const cssWidth  = typeof width  === 'number' ? `${width}px`  : width;
   const cssHeight = typeof height === 'number' ? `${height}px` : height;
@@ -412,6 +416,7 @@ export default function VisualliRenderer({
   return (
     <div className={className} style={wrapperStyle}>
       <VisualliCanvas
+        stores={stores}
         preParsedVisualli={resolvedDoc ?? undefined}
         theme={theme}
         comfort={comfort}

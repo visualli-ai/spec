@@ -18,7 +18,7 @@
 import { useCallback, useEffect, useRef } from 'react';
 import type Konva from 'konva';
 import { MOTION, cssEase, swapDelay, type FlatNode, type FrameInsets } from '@visualli/core';
-import { useViewportStore } from '../stores/useViewportStore';
+import { useCanvasStores } from '../stores/stores';
 /** A viewport to return to: centre and zoom. */
 export interface AnimatorViewport { centerX: number; centerY: number; zoomLevel: number }
 import { calculateFitView } from '../utils/layerNavigation';
@@ -56,6 +56,9 @@ export function useLayerChoreography(o: LayerChoreographyOptions): LayerChoreogr
   const { stageRef, canvasWrapperRef } = o;
   const opts = useRef(o);
   opts.current = o;
+  const canvasStores = useCanvasStores();
+  const viewportStore = useRef(canvasStores.viewport);
+  viewportStore.current = canvasStores.viewport;
 
   const busy = useRef(false);
   const waiting = useRef(false); // swapped, waiting for the new layer's commit
@@ -77,7 +80,7 @@ export function useLayerChoreography(o: LayerChoreographyOptions): LayerChoreogr
       stage.scaleX(vp.zoomLevel); stage.scaleY(vp.zoomLevel);
       stage.getLayers().forEach((l) => l.drawScene());
     }
-    const s = useViewportStore.getState();
+    const s = viewportStore.current.getState();
     s.setCenter(vp.centerX, vp.centerY);
     s.setZoom(vp.zoomLevel);
   }, [stageRef]);

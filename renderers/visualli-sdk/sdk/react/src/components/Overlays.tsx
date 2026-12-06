@@ -8,7 +8,7 @@
 
 import React, { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { SHEET, TERM, TRAIL, VIEW, blobPath, hoverOpensTerm, shapeOfLevel, type FlatNode, type SemanticAnchor } from '@visualli/core';
-import { useViewportStore } from '../stores/useViewportStore';
+import { useViewportStore } from '../stores/stores';
 import { PeekMarkdown } from './PeekMarkdown';
 
 // ── Icons (stroke = currentColor) ─────────────────────────────────────────────

@@ -17,6 +17,7 @@
 - **Bindings**: `data.category` in the TypeScript and Python models, and `CATEGORIES` / `categoryOf` (`category_of`) read from the design system. `make generate` fails if the schema's list and the design system's ever differ.
 
 ### Fixed
+- **Several maps on one page no longer move each other.** Each map keeps its view, ideas, selection and render quality in stores of its own (`createCanvasStores()`, `useCanvasStores()`), and everything it renders reads them. `VisualliRenderer` gives every map its own; `VisualliCanvas` keeps the page-wide stores unless given `stores`, so a host that reads or seeds `useNodeStore` / `useViewportStore` with `getState` / `setState` works as before.
 - **Ideas stay clear of the depth trail.** A map is framed centred as before; only when an idea would sit under the trail does the fit make room beside or below it (whichever keeps ideas larger), and only if every label stays readable. The trail is measured as it grows.
 
 ## 0.2.21 — 2026-12-05

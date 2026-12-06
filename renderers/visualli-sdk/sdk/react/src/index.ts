@@ -16,9 +16,8 @@ export type {
 } from './context/VisualliContext';
 
 // Stores
-export { useNodeStore }           from './stores/useNodeStore';
-export { useViewportStore }       from './stores/useViewportStore';
-export { useSelectionStore, useRenderConfigStore } from './stores/stores';
+export { useNodeStore, useViewportStore, useSelectionStore, useRenderConfigStore, useCanvasStores, createCanvasStores } from './stores/stores';
+export type { CanvasStores } from './stores/stores';
 export type { INodeStore }        from './stores/useNodeStore';
 export type { IViewportStore }    from './stores/useViewportStore';
 

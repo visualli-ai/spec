@@ -10,7 +10,7 @@
 
 import React, { memo, useEffect, useMemo, useState } from 'react';
 import { categoryName, intersectsViewport, nodeBounds, type FlatNode } from '@visualli/core';
-import { useViewportStore } from '../stores/useViewportStore';
+import { useViewportStore } from '../stores/stores';
 
 const MAX_MIRRORED = 150;
 
