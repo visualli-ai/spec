@@ -38,6 +38,8 @@ export interface LayerChoreographyOptions {
   onLifecycle?: (phase: 'start' | 'end') => void;
   /** The host's insets (VisualliCanvas `insets`): the child layer is fitted into the free area. */
   insets?: FrameInsets;
+  /** How the canvas fits a layer (its insets and the depth trail's room); the child layer is framed the same way. */
+  fit?: (nodes: FlatNode[], width: number, height: number) => { centerX: number; centerY: number; zoomLevel: number };
 }
 
 export interface LayerChoreography {
@@ -146,7 +148,8 @@ export function useLayerChoreography(o: LayerChoreographyOptions): LayerChoreogr
     const stage = stageRef.current;
     const zoom = stage?.scaleX() ?? 1;
     const origin = stage ? `${targetNode.x * zoom + stage.x()}px ${targetNode.y * zoom + stage.y()}px` : '50% 50%';
-    const fit = calculateFitView(childNodes as FlatNode[], stage?.width() ?? 800, stage?.height() ?? 600, [], opts.current.insets);
+    const w = stage?.width() ?? 800, h = stage?.height() ?? 600;
+    const fit = opts.current.fit ? opts.current.fit(childNodes as FlatNode[], w, h) : calculateFitView(childNodes as FlatNode[], w, h, [], opts.current.insets);
     leave(canvasWrapperRef.current, 'in', origin, { centerX: fit.centerX, centerY: fit.centerY, zoomLevel: fit.zoomLevel }, () => opts.current.onSwapLayer(childLayerId));
   }, [stageRef, canvasWrapperRef, leave]);
 

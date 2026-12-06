@@ -33,11 +33,13 @@ All props accepted by `<VisualliRenderer />`.
 !!! info "Rendered by the Visualli design system"
     Colors, fonts, outlines, rings and connectors come from the [design system](https://github.com/visualli-ai/spec/tree/main/design-system) vendored in this repository. A node's `color` that names one of the design system's eight accents (teal, harbor, iris, berry, coral, amber, sun, stone) is drawn with that accent's fill and ring in the reader's palette and theme; any other color (e.g. a hex) is drawn exactly as given, with a slightly darker ring, in every theme - it isn't matched to an accent. Ideas without a color take the accents in turn.
 
-## 📝 Peek text
+## 📝 Summaries in Markdown
 
-An idea's `description` is shown in its peek as **Markdown**: bullets, bold and the rest render as such, in the floating card and in the touch sheet. One line of plain text shows as plain text. Semantic-anchor terms work inside it, bullets and bold text included. The file format doesn't change: a description is still a string.
+An idea's `data.summary` is a plain string in the file. The renderer shows it as **Markdown** in the idea's detail card (the floating card on hover, the bottom sheet on touch): lists, bold, italics and links render; a single line of plain text stays plain. Semantic-anchor terms are highlighted inside it.
 
-The text may come from a model or a web page, so the peek treats it as untrusted: raw HTML is shown as text, images are not loaded, and links open in a new tab. Passing `renderNodeContent` replaces the whole body. To draw the same Markdown inside your own body, use `<PeekMarkdown text={summary} renderText={...} />` (exported from `@visualli/react`; `renderText` is called for each text node).
+**Safe by default.** A summary can come from anywhere, so it is treated as untrusted: raw HTML shows as text, images are not loaded, and links open in a new tab.
+
+**Your own card.** `renderNodeContent` replaces the card's body. To show a summary the same way inside it, use `<PeekMarkdown text={summary} renderText={...} />` from `@visualli/react` (`renderText` is called for each text node).
 
 ## 🧭 Navigation
 

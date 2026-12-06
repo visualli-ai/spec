@@ -38,7 +38,11 @@ import {
   IMMERSION,
   pointerModeFor,
 } from '@visualli/core';
-import type { FrameInsets, LayerVia } from '@visualli/core';
+import { DETAIL } from '@visualli/core';
+import type { FitContainer, FitResult, FrameInsets, LayerVia } from '@visualli/core';
+
+/** Room (px) kept between the depth trail and the ideas a fit frames. */
+const TRAIL_CLEARANCE = 12;
 
 import { useNodeStore }        from './stores/useNodeStore';
 import { useViewportStore }    from './stores/useViewportStore';
@@ -68,6 +72,7 @@ import type { AnimatorViewport } from './hooks/useLayerChoreography';
 import { useDesign } from './design/useDesign';
 import { withPills } from './design/containers';
 import { ideaMeasure } from './design/measure';
+import { ideaLabelLayout } from './design/drawing';
 import { paintVars, type IdeaPaint } from './components/Overlays';
 import { ensureDesignSystemStyles, loadCanvasFonts, useFontsEpoch, type DesignSystemAssets } from './design/runtime';
 import { pressTakesMapFocus } from './pressFocus';
@@ -330,7 +335,7 @@ export default function VisualliCanvas(props: VisualliCanvasProps) {
     // Backing out lands on each parent's fit view, as after stepping inside (handleNavigate keeps the same).
     const viewports = ids.slice(0, -1).map((id) => {
       const fitNodes = (() => { try { return getNodesForLayer(d, id, sizing); } catch { return [] as FlatNode[]; } })();
-      const v = calculateFitView(fitNodes, cw, ch, withPills(getContainersForLayer(d, id) as ContainerGroup[], design), insetsRef.current);
+      const v = fitLayer(fitNodes, cw, ch, withPills(getContainersForLayer(d, id) as ContainerGroup[], design));
       return { centerX: v.centerX, centerY: v.centerY, zoomLevel: v.zoomLevel };
     });
     return { stack, viewports };
@@ -527,9 +532,50 @@ export default function VisualliCanvas(props: VisualliCanvasProps) {
 
   // The host's insets, kept in a ref for the fits below; the canvas refits when they change (a panel docked or folded)
   // the way it does when it resizes.
+  const designRef = useRef(design);
+  designRef.current = design;
   const insetsRef = useRef(insets);
   insetsRef.current = insets;
   const insetsKey = insets ? `${insets.top ?? 0},${insets.right ?? 0},${insets.bottom ?? 0},${insets.left ?? 0}` : '';
+
+  // The depth trail sits over the canvas's top-left corner: every fit keeps the ideas out from under it. The trail's
+  // box is measured (it grows with each step inside), and the fit reserves room beside it or below it, whichever
+  // leaves the ideas larger. The canvas refits when the trail changes size, as it does for the host's insets.
+  const trailBoxRef = useRef<{ right: number; bottom: number } | null>(null);
+  const [trailKey, setTrailKey] = useState('');
+  useEffect(() => {
+    const host = containerRef.current;
+    const trail = host?.querySelector<HTMLElement>('.vi-map__trail');
+    if (!host || !trail || typeof ResizeObserver === 'undefined') return;
+    const measure = () => {
+      const h = host.getBoundingClientRect(), t = trail.getBoundingClientRect();
+      const box = t.width && t.height ? { right: Math.ceil(t.right - h.left), bottom: Math.ceil(t.bottom - h.top) } : null;
+      trailBoxRef.current = box;
+      setTrailKey(box ? `${box.right},${box.bottom}` : '');
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(trail);
+    return () => ro.disconnect();
+  }, [doc, navStack.length > 0]); // eslint-disable-line react-hooks/exhaustive-deps -- re-attach once the trail is drawn
+  const fitLayer = useCallback((fitNodes: FlatNode[], cw: number, ch: number, containers: ReadonlyArray<FitContainer> = []) => {
+    const base = insetsRef.current;
+    const centred = calculateFitView(fitNodes, cw, ch, containers, base);
+    const t = trailBoxRef.current;
+    if (!t) return centred;
+    // Framed as always (centred) unless an idea would sit under the trail.
+    const under = (f: FitResult) => fitNodes.some((n) => {
+      const x = (n.x - f.centerX) * f.zoomLevel + cw / 2, y = (n.y - f.centerY) * f.zoomLevel + ch / 2;
+      return x - (n.width / 2) * f.zoomLevel < t.right + TRAIL_CLEARANCE && y - (n.height / 2) * f.zoomLevel < t.bottom + TRAIL_CLEARANCE;
+    });
+    if (!under(centred)) return centred;
+    const beside = calculateFitView(fitNodes, cw, ch, containers, { ...base, left: Math.max(base?.left ?? 0, t.right + TRAIL_CLEARANCE) });
+    const below = calculateFitView(fitNodes, cw, ch, containers, { ...base, top: Math.max(base?.top ?? 0, t.bottom + TRAIL_CLEARANCE) });
+    const clear = below.zoomLevel > beside.zoomLevel ? below : beside;
+    // A small map may not have room for both: readable labels come first, so then the trail overlaps.
+    const readable = (zoom: number) => fitNodes.every((n) => !n.title || ideaLabelLayout(n, designRef.current, zoom).px * zoom >= DETAIL.labelMinPx);
+    return readable(clear.zoomLevel) ? clear : centred;
+  }, []);
 
   const fitToScreen = useCallback(() => {
     if (flatNodes.length === 0) return;
@@ -539,7 +585,7 @@ export default function VisualliCanvas(props: VisualliCanvasProps) {
     const cw = canvasSizeRef.current.width  || containerRef.current?.getBoundingClientRect().width  || 800;
     const ch = canvasSizeRef.current.height || containerRef.current?.getBoundingClientRect().height || 600;
     // Every layer, the root included, fits the same way (the design system's fit; never beyond VIEW.fitMax).
-    const { centerX, centerY, zoomLevel } = calculateFitView(flatNodes, cw, ch, fitContainers, insetsRef.current);
+    const { centerX, centerY, zoomLevel } = fitLayer(flatNodes, cw, ch, fitContainers);
     // Zoom limits (VIEW) apply relative to the fit, as in the design system's map.
     useViewportStore.getState().setFit(zoomLevel, centerX, centerY);
     setCenter(centerX, centerY);
@@ -563,12 +609,12 @@ export default function VisualliCanvas(props: VisualliCanvasProps) {
     if (flatNodes.length === 0 || isTransitioningRef.current) return; // a layer change fits when it completes
     const s = useViewportStore.getState();
     const oldFit = { centerX: s.fitCenterX, centerY: s.fitCenterY, zoomLevel: s.fitScale };
-    const newFit = calculateFitView(flatNodes, canvasWidth, canvasHeight, fitContainers, insetsRef.current);
+    const newFit = fitLayer(flatNodes, canvasWidth, canvasHeight, fitContainers);
     const { centerX, centerY, zoomLevel } = refitView(s, oldFit, newFit);
     s.setFit(newFit.zoomLevel, newFit.centerX, newFit.centerY);
     setCenter(centerX, centerY);
     setZoom(zoomLevel);
-  }, [canvasWidth, canvasHeight, insetsKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [canvasWidth, canvasHeight, insetsKey, trailKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── Layer transitions ─────────────────────────────────────────────────────
 
@@ -580,6 +626,7 @@ export default function VisualliCanvas(props: VisualliCanvasProps) {
     canvasWrapperRef,
     reducedMotion: design.comfort.reducedMotion || props.reveal === 'instant',
     insets,
+    fit: fitLayer,
     onSwapLayer: (childLayerId) => {
       const childLayer = doc?.layers.get(childLayerId);
       if (!childLayer || !doc) return;
@@ -643,7 +690,7 @@ export default function VisualliCanvas(props: VisualliCanvasProps) {
     // rather than the arbitrary zoom that happened to trigger the navigation.
     const cw = canvasSizeRef.current.width  || 800;
     const ch = canvasSizeRef.current.height || 600;
-    const fitVp = calculateFitView(flatNodes, cw, ch, fitContainers, insetsRef.current);
+    const fitVp = fitLayer(flatNodes, cw, ch, fitContainers);
     parentViewports.current.push({ centerX: fitVp.centerX, centerY: fitVp.centerY, zoomLevel: fitVp.zoomLevel });
 
     stepTargetRef.current = { paint: { topic: node.topic, custom: node.custom }, label: node.title };

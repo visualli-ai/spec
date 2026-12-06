@@ -16,6 +16,9 @@
 - **Docs**: *Categories* in the specification says what each category stands for and the question it answers, why these eight, and how to choose one.
 - **Bindings**: `data.category` in the TypeScript and Python models, and `CATEGORIES` / `categoryOf` (`category_of`) read from the design system. `make generate` fails if the schema's list and the design system's ever differ.
 
+### Fixed
+- **Ideas stay clear of the depth trail.** A map is framed centred as before; only when an idea would sit under the trail does the fit make room beside or below it (whichever keeps ideas larger), and only if every label stays readable. The trail is measured as it grows.
+
 ## 0.2.21 — 2026-12-05
 
 **Conforms to design system 0.3.7** (no design-system change: an SDK-only fix).
