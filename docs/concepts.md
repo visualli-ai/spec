@@ -123,4 +123,17 @@ Each accent, drawn as an idea on each theme's canvas:
 </tbody>
 </table>
 
-Renderers also offer three comfort settings that work with any theme: **reduced motion** (no movement for readers it unsettles), **readable type** (the handwritten faces swapped for a plain one) and **larger text**.
+### Comfort settings
+
+Three settings that work with any palette, and with each other. Each example shows the example map without the setting and with it.
+
+<div class="vi-comfort" markdown="0">
+<table>
+<thead><tr><th>Setting</th><th>What it does</th><th>Example</th></tr></thead>
+<tbody>
+<tr><td><strong>Reduced motion</strong></td><td>Nothing moves: layers fade in at once, stepping in or out cross-fades, ideas don't lift on hover. Follows the device's setting by default.<br>For readers who find motion distracting or dizzying.<br><em>Click Apollo 11 in each to compare.</em></td><td><div class="vi-comfort__pair"><figure class="vi-comfort__map"><div class="vi-embed" data-source="assets/example.visualli" data-height="230"></div><figcaption>Off</figcaption></figure><figure class="vi-comfort__map"><div class="vi-embed" data-source="assets/example.visualli" data-height="230" data-comfort="reduced-motion"></div><figcaption>On</figcaption></figure></div></td></tr>
+<tr><td><strong>Readable type</strong></td><td>Handwritten letters become Atkinson Hyperlegible, made by the Braille Institute so look-alikes (I, l, 1; O, 0) stay distinct.<br>For low vision, or anyone who finds handwriting hard to read.</td><td><div class="vi-comfort__pair"><figure class="vi-comfort__map"><div class="vi-embed" data-source="assets/example.visualli" data-height="230"></div><figcaption>Off</figcaption></figure><figure class="vi-comfort__map"><div class="vi-embed" data-source="assets/example.visualli" data-height="230" data-comfort="readable-type"></div><figcaption>On</figcaption></figure></div></td></tr>
+<tr><td><strong>Larger text</strong></td><td>All text 15% larger; ideas grow to fit, so nothing is cut off.<br>For anyone who needs bigger text, or reads on a small screen.</td><td><div class="vi-comfort__pair"><figure class="vi-comfort__map"><div class="vi-embed" data-source="assets/example.visualli" data-height="230"></div><figcaption>Off</figcaption></figure><figure class="vi-comfort__map"><div class="vi-embed" data-source="assets/example.visualli" data-height="230" data-comfort="larger-text"></div><figcaption>On</figcaption></figure></div></td></tr>
+</tbody>
+</table>
+</div>
