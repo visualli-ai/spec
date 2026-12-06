@@ -99,13 +99,14 @@ function layerLabel(doc: VisualliDocument, layer: VisualliLayer, layerId: string
   return layer.description ?? layerId;
 }
 
-/** Colour of the idea a layer opens from — the idea's own colour, including the sibling-order topic of an uncoloured
+/** Colour of the idea a layer opens from — the idea's own colour (or its category's accent), including the sibling-order topic of an uncoloured
  *  idea (the design system's TRAIL); the root layer is the map itself, TRAIL.rootTopic. */
 function layerPaint(doc: VisualliDocument, layer: VisualliLayer): IdeaPaint {
   const parentLayer = layer.parentLayerId ? doc.layers.get(layer.parentLayerId) : null;
   const index = parentLayer ? parentLayer.nodes.findIndex(n => n.id === layer.parentNodeId) : -1;
   if (!parentLayer || index < 0) return { topic: TRAIL.rootTopic };
-  const { topic, custom } = ideaColor(parentLayer.nodes[index]!.data.color, index);
+  const parent = parentLayer.nodes[index]!;
+  const { topic, custom } = ideaColor(parent.data.color, index, parent.data.category);
   return topic ? { topic } : { custom: custom! };
 }
 

@@ -79,6 +79,10 @@ export interface Node {
      * The idea's color. Either an accent - one of teal, harbor, iris, berry, coral, amber, sun, stone (any case) - which every renderer draws in the reader's palette and theme (Standard, Focus, Color-safe and High contrast, light and dark), or any other CSS color such as a hex ('#b7e7f3'), drawn exactly as given in every palette. Omit it and renderers give siblings different accents in turn. The accents are exported by the bindings (ACCENTS).
      */
     color?: string;
+    /**
+     * What kind of thing the idea is. Optional: an idea without one (for example one a person added) is drawn as ideas always are. Written by a generator that classifies ideas, never asked of people. Renderers draw the category's icon above the label and, when the idea has no `color`, give it the category's accent: concept sun, place teal, person coral, organization harbor, event berry, work amber, process stone, claim iris. An idea's own `color` always wins. Its accessible name leads with the category ("Person: Mahatma Gandhi"). The categories are exported by the bindings (CATEGORIES).
+     */
+    category?: "concept" | "place" | "person" | "organization" | "event" | "work" | "process" | "claim";
   };
   [k: string]: unknown;
 }

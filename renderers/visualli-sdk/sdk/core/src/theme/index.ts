@@ -19,6 +19,7 @@ import {
   type TopicName,
 } from '../generated/designSystem.js';
 import { TOPIC_ORDER, customColor, topicFor, topicFromName } from '../generated/geometry/color.js';
+import { categoryColor } from '../generated/geometry/category.js';
 
 export { topicFromName, customColor };
 
@@ -118,14 +119,16 @@ export function topicStyle(theme: ThemeName, topic: TopicName): TopicStyle {
   return { topic, fill: t[`topic-${topic}`]!, ring: t[`topic-${topic}-ring`]! };
 }
 
-/** An idea's colour by the design system's colour rule (geometry/color.ts, verbatim): a topic name → that topic; no
- *  colour → the topics in sibling order; any other colour → custom, drawn as given (customColor: the colour as the fill,
- *  the fill darkened by CUSTOM.ringShade as the ring). A custom colour doesn't follow themes. */
+/** An idea's colour by the design system's colour rule (geometry/color.ts and category.ts, verbatim): its own colour
+ *  first, else its category's accent (categoryColor), then a topic name → that topic; neither → the topics in sibling
+ *  order; any other colour → custom, drawn as given (customColor: the colour as the fill, the fill darkened by
+ *  CUSTOM.ringShade as the ring). A custom colour doesn't follow themes. */
 export interface IdeaColor { topic: TopicName | null; custom: { fill: string; ring: string | null } | null }
 
-export function ideaColor(color: string | null | undefined, siblingIndex: number): IdeaColor {
-  const topic = topicFor(color, siblingIndex);
-  return topic ? { topic, custom: null } : { topic: null, custom: customColor(color!) };
+export function ideaColor(color: string | null | undefined, siblingIndex: number, category?: string | null): IdeaColor {
+  const c = categoryColor(color, category);
+  const topic = topicFor(c, siblingIndex);
+  return topic ? { topic, custom: null } : { topic: null, custom: customColor(c!) };
 }
 
 /** Fill + ring an idea is drawn with in a theme: its topic's, or its custom colour (ring: the `edge` token when the

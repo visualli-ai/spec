@@ -187,15 +187,32 @@ interface Node {
     label: string;
     summary?: string;
     color?: string;    // an accent ("teal", "sun", …) or any CSS color ("#b7e7f3")
+    category?: "concept" | "place" | "person" | "organization" | "event" | "work" | "process" | "claim";
   };
 }
 ```
 
 | Attribute | Value | When to use |
 |---|---|---|
-| `Node.data.color` | An **accent** - `teal`, `harbor`, `iris`, `berry`, `coral`, `amber`, `sun` or `stone` (any case) - or any other CSS color (`#b7e7f3`, `red`, `hsl(...)`). Omit it to let renderers vary siblings. | Visually distinguish sibling ideas. Prefer accents. |
+| `Node.data.color` | An **accent** - `teal`, `harbor`, `iris`, `berry`, `coral`, `amber`, `sun` or `stone` (any case) - or any other CSS color (`#b7e7f3`, `red`, `hsl(...)`). Omit it to let renderers vary siblings, or to let the idea's category choose. | Visually distinguish sibling ideas. Prefer accents. |
+| `Node.data.category` | Optional. What kind of thing the idea is: one of `concept`, `place`, `person`, `organization`, `event`, `work`, `process`, `claim`. Any other value is invalid. | A generator that classifies ideas writes it. Ideas without one (an idea a person added, every older file) are drawn as ideas always are. |
 
 **Accents or your own colors.** An accent is drawn in the reader's palette and theme: every renderer has a fill and a ring for each accent in Standard, Focus, Color-safe and High contrast, light and dark, so the map stays readable for every eye. Any other color is yours: it's drawn exactly as given, with a slightly darker ring, in every palette - it doesn't change with the reader's settings. With no color, renderers give siblings different accents in turn (by their order in the layer). Generators should write accents; the bindings export them as `ACCENTS` (`from visualli import ACCENTS`, `import { ACCENTS } from '@visualli/bindings'`), read from the design system's color rule.
+
+**Categories.** An idea with a `category` gets that category's icon, drawn above its label in the label's ink (and alone, centred, when the map is zoomed out so far that the label would be too small to read), and an accessible name that leads with the category ("Person: Mahatma Gandhi"). When it has no `color` of its own it takes its category's accent, so ideas of one kind look alike across maps:
+
+| Category | Accent | Icon |
+|---|---|---|
+| `concept` | sun | puzzle |
+| `place` | teal | map pin |
+| `person` | coral | user |
+| `organization` | harbor | building |
+| `event` | berry | flag |
+| `work` | amber | box |
+| `process` | stone | route |
+| `claim` | iris | scale |
+
+An idea's own `color` always wins over its category's accent, so a generator that classifies ideas should leave `color` out for them. The icons' geometry, accents and spoken names come from the design system (`design-system/geometry/category.ts`); the bindings export the categories as `CATEGORIES` (`from visualli import CATEGORIES`, `import { CATEGORIES } from '@visualli/bindings'`).
 
 ---
 
