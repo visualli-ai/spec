@@ -11,7 +11,12 @@
 
 import {
   CANVAS_STYLE,
+  CATEGORIES,
+  CATEGORY_ICON,
+  CATEGORY_ICONS,
   IDEA,
+  categoryHead,
+  labelDetail,
   ideaDetail,
   TYPE_STYLES,
   blobPath,
@@ -23,8 +28,10 @@ import {
   nodeRadii,
   ringsFor,
   shapeOfLevel,
+  type CategoryId,
   type ConnectorGeometry,
   type FlatNode,
+  type IconPart,
 } from '@visualli/core';
 import type { Design } from './design';
 import { fontsEpoch } from './runtime';
@@ -119,6 +126,10 @@ export interface IdeaState {
   ring?: number;
   /** Arrival look mid-reveal (bloom); null/omitted once arrived. */
   arrival?: Arrival | null;
+  /** The host is editing this idea's title in a field of its own: the idea's label (its text and its category's icon)
+   *  isn't drawn. The host's field shows the text, with the icon above it at CATEGORY_ICON.editingOpacity (category.ts),
+   *  as the design system's own editor does. */
+  editingTitle?: boolean;
 }
 export const IDLE: IdeaState = { hovered: false, pressed: false, selected: false, focused: false, dimmed: false };
 
@@ -142,19 +153,67 @@ export const ideaLabelPx = (n: Pick<FlatNode, 'kind'>, d: Design): number => IDE
 // An idea's label at a zoom (idea.ts labelLayout), wrapped inside its blob (blob.ts blobProfile). The lines are
 // cached by layoutGrowth, so they're reused while zooming within a step; the drawn size follows labelGrowth exactly.
 // Canvas text width is proportional to its size, so each width is measured once at the label's type size and scaled.
+// An idea with a category (category.ts) keeps a row above its lines for the icon (`head`, in px at the drawn size).
 const labelLines = new Map<string, string[]>();
-export function ideaLabelLayout(node: Pick<FlatNode, 'kind' | 'title' | 'width' | 'height' | 'level'>, d: Design, zoom: number): ReturnType<typeof labelLayout> {
-  const kind = node.kind ?? 'node', shape = shapeOfLevel(node.level), base = ideaLabelPx({ kind }, d);
+export function ideaLabelLayout(node: Pick<FlatNode, 'kind' | 'title' | 'width' | 'height' | 'level' | 'category'>, d: Design, zoom: number): ReturnType<typeof labelLayout> {
+  const kind = node.kind ?? 'node', shape = shapeOfLevel(node.level), base = ideaLabelPx({ kind }, d), headEm = categoryHead(node.category);
   const px = base * labelGrowth(zoom).idea, lineHeight = px * IDEA.labelLineHeight;
-  const key = `${fontsEpoch()}|${d.fontHand}|${+d.comfort.readableType}|${d.labelScale}|${kind}|${shape}|${node.width}|${node.height}|${layoutGrowth(zoom)}|${node.title}`;
+  const key = `${fontsEpoch()}|${d.fontHand}|${+d.comfort.readableType}|${d.labelScale}|${kind}|${shape}|${node.width}|${node.height}|${layoutGrowth(zoom)}|${headEm}|${node.title}`;
   let lines = labelLines.get(key);
   if (!lines) {
     const m = ideaMeasure(d);
-    lines = labelLayout(kind, node.title ?? '', nodeRadii(node), zoom, (t, at) => m(t, base) * (at / base), d.labelScale, blobProfile(shape)).lines;
+    lines = labelLayout(kind, node.title ?? '', nodeRadii(node), zoom, (t, at) => m(t, base) * (at / base), d.labelScale, blobProfile(shape), headEm).lines;
     if (labelLines.size >= MAX_CACHED_LAYOUTS) labelLines.clear();
     labelLines.set(key, lines);
   }
-  return { px, lineHeight, lines };
+  return { px, lineHeight, head: px * headEm, lines };
+}
+
+// ── Category icons ───────────────────────────────────────────────────────────
+
+/** SVG path data for one part of a category icon (category.ts CATEGORY_ICONS: Lucide geometry on a 24×24 grid). */
+function iconPartPath([tag, a]: IconPart): string {
+  const n = (k: string) => Number(a[k] ?? 0);
+  switch (tag) {
+    case 'path': return a['d'] ?? '';
+    case 'circle': { const cx = n('cx'), cy = n('cy'), r = n('r'); return `M${cx - r} ${cy}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`; }
+    case 'line': return `M${n('x1')} ${n('y1')}L${n('x2')} ${n('y2')}`;
+    case 'rect': {
+      const x = n('x'), y = n('y'), w = n('width'), h = n('height');
+      const rx = Math.min(n('rx') || n('ry'), w / 2), ry = Math.min(n('ry') || n('rx'), h / 2);
+      if (!rx && !ry) return `M${x} ${y}h${w}v${h}h${-w}Z`;
+      return `M${x + rx} ${y}h${w - 2 * rx}a${rx} ${ry} 0 0 1 ${rx} ${ry}v${h - 2 * ry}a${rx} ${ry} 0 0 1 ${-rx} ${ry}h${-(w - 2 * rx)}a${rx} ${ry} 0 0 1 ${-rx} ${-ry}v${-(h - 2 * ry)}a${rx} ${ry} 0 0 1 ${rx} ${-ry}Z`;
+    }
+    case 'polyline': case 'polygon': return `M${(a['points'] ?? '').trim().split(/[\s,]+/).reduce((s, v, i) => s + (i && i % 2 === 0 ? 'L' : i ? ' ' : '') + v, '')}${tag === 'polygon' ? 'Z' : ''}`;
+  }
+}
+
+const iconPaths = new Map<CategoryId, Path2D>();
+/** A category's icon as one cached Path2D on the 24×24 grid. Each part is its own path, added whole: a part's path data
+ *  may start with a relative move, which would otherwise continue from the previous part. */
+export function categoryIconPath(category: CategoryId): Path2D {
+  let p = iconPaths.get(category);
+  if (!p) {
+    p = new Path2D();
+    for (const part of CATEGORY_ICONS[CATEGORIES[category].icon] ?? []) p.addPath(new Path2D(iconPartPath(part)));
+    iconPaths.set(category, p);
+  }
+  return p;
+}
+
+/** Stroke a category's icon `size` px wide, centred on (0, cy) of the current transform, in currentColor (`node-ink`):
+ *  stroke CATEGORY_ICON.stroke on the 24-unit grid, round caps and joins, no fill (category.ts). */
+function drawCategoryIcon(c: CanvasRenderingContext2D, category: CategoryId, size: number, cy: number, ink: string): void {
+  const s = size / 24;
+  c.save();
+  c.translate(-size / 2, cy - size / 2);
+  c.scale(s, s);
+  c.strokeStyle = ink;
+  c.lineWidth = CATEGORY_ICON.stroke;
+  c.lineCap = 'round';
+  c.lineJoin = 'round';
+  c.stroke(categoryIconPath(category));
+  c.restore();
 }
 
 /**
@@ -243,18 +302,29 @@ export function drawIdea(c: CanvasRenderingContext2D, node: FlatNode, d: Design,
   c.stroke(body);
 
   // Label: the design system's labelLayout (idea.ts) — grown for the zoom first, then wrapped inside the idea's label
-  // box, so a grown label takes more lines instead of crossing the outline.
-  if (detailed && node.title) {
+  // box, so a grown label takes more lines instead of crossing the outline. A category's icon (category.ts) sits in a
+  // row above the lines, the whole block centred; when the label would be too small to read (detail.ts labelDetail),
+  // the icon is drawn alone, centred, unless the idea is hovered, selected or focused. While the host edits the title
+  // (st.editingTitle) the label isn't drawn at all: the host's field holds the text and the icon.
+  const cat = node.category;
+  if (detailed && !st.editingTitle && (node.title || cat)) {
     const lay = ideaLabelLayout(node, d, zoom);
-    const px = lay.px, lines = lay.lines, lh = lay.lineHeight;
-    const font = `${TYPE_STYLES['node-label'].weight} ${px}px ${d.fontHand}`;
-    c.font = font;
-    c.fillStyle = d.tokens['node-ink']!;
-    c.textAlign = 'center';
-    c.textBaseline = 'middle';
-    if (d.comfort.readableType && 'letterSpacing' in c) (c as unknown as { letterSpacing: string }).letterSpacing = `${(px * 0.02).toFixed(2)}px`;
-    const y0 = -((lines.length - 1) * lh) / 2;
-    for (let i = 0; i < lines.length; i++) c.fillText(lines[i]!, 0, y0 + i * lh);
+    const px = lay.px, lines = node.title ? lay.lines : [], lh = lay.lineHeight, head = cat ? lay.head : 0;
+    const ink = d.tokens['node-ink']!;
+    if (cat && labelDetail(px * zoom, true, st.selected || st.focused || st.hovered) === 'icon') {
+      drawCategoryIcon(c, cat, ry * 2 * CATEGORY_ICON.aloneShare, 0, ink);
+    } else {
+      const top = -(head + lines.length * lh) / 2;
+      if (cat) drawCategoryIcon(c, cat, px * CATEGORY_ICON.sizeEm, top + (px * CATEGORY_ICON.sizeEm) / 2, ink);
+      const font = `${TYPE_STYLES['node-label'].weight} ${px}px ${d.fontHand}`;
+      c.font = font;
+      c.fillStyle = ink;
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      if (d.comfort.readableType && 'letterSpacing' in c) (c as unknown as { letterSpacing: string }).letterSpacing = `${(px * 0.02).toFixed(2)}px`;
+      const y0 = top + head + lh / 2;
+      for (let i = 0; i < lines.length; i++) c.fillText(lines[i]!, 0, y0 + i * lh);
+    }
   }
   if (base) c.globalAlpha = 1; else c.restore();
 }

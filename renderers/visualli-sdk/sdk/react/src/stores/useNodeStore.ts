@@ -1,6 +1,6 @@
 // ─── Node Store ───────────────────────────────────────────────────────────────
 
-import { create } from 'zustand';
+import { createStore } from 'zustand/vanilla';
 import type { FlatNode, NodeMap } from '@visualli/core';
 
 export interface INodeStore {
@@ -30,7 +30,8 @@ function buildChildrenIndex(nodes: NodeMap): Map<string | null, Set<string>> {
   return index;
 }
 
-export const useNodeStore = create<INodeStore>((set, get) => ({
+/** A new node store (the ideas on the current layer): one per map. */
+export const createNodeStore = () => createStore<INodeStore>((set, get) => ({
   nodes: new Map(),
   childrenIndex: new Map(),
 

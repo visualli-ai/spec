@@ -548,6 +548,15 @@ The oldest browsers that run the renderer with its **full experience** — every
 | Opera | 75 | Mar 2021 |
 | Samsung Internet | 15 | Aug 2021 |
 
+**What a wide range gives you.** Maps open for readers who can't or don't update: older phones and tablets, school, library and work computers with managed browsers, low-end hardware. You ship one renderer with no fallback to build, and inclusive learning includes the reader's device too.
+
+**The decisions behind it:**
+
+- **Draw on the 2D canvas, not WebGL.** Every supported browser has it, it needs no graphics-chip support, and nothing switches off when WebGL is blocked.
+- **One file, laid out on the device.** A map is a single JSONL file: no map tiles, streaming or server for the browser to keep up with.
+- **Use established features only.** ES2020 and long-standing web APIs; anything newer is an optional refinement that older browsers simply skip.
+- **Check it on every change.** The list lives in one place and CI fails if the SDK, its libraries or its CSS need more, so the floor never creeps up unnoticed.
+
 What sets the floor: `:focus-visible` (keyboard focus and the zoomed-out level of detail; Chrome 86, Firefox 85, Safari 15.4), `:is()` / `:where()` (Chrome 88, Opera 75) and, on Safari, `overscroll-behavior` (the touch sheet keeps its scroll to itself; Safari 16). The JavaScript is ES2020, with the Canvas 2D API, `Path2D`, `ResizeObserver`, Pointer Events and the CSS Font Loading API. Web Workers and `prefers-color-scheme` are optional (used by `useWorker` and `theme="auto"`).
 
 One refinement needs newer browsers: in **readable type** (`comfort.readableType`), idea labels on the canvas get the design system's extra 2% letter spacing only where canvas `letterSpacing` exists (Chrome 99, Firefox 115, Safari 18.4); older browsers draw those labels without it.

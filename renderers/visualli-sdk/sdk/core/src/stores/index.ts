@@ -17,13 +17,17 @@ export interface ISelectionStore extends NodeSelection {
   isSelected: (nodeId: string) => boolean;
 }
 
-export const selectionStore = createStore<ISelectionStore>((set, get) => ({
+/** A new selection store: one per map, so selecting in one map never selects in another. */
+export const createSelectionStore = () => createStore<ISelectionStore>((set, get) => ({
   selectedId: null,
   select: (nodeId) => set({ selectedId: nodeId }),
   clear: () => set({ selectedId: null }),
   toggle: (nodeId) => set((s) => ({ selectedId: s.selectedId === nodeId ? null : nodeId })),
   isSelected: (nodeId) => get().selectedId === nodeId,
 }));
+
+/** The page-wide selection store (VisualliCanvas's default). */
+export const selectionStore = createSelectionStore();
 
 // ─── Render Config Store ──────────────────────────────────────────────────────
 
@@ -37,7 +41,8 @@ export interface IRenderConfigStore extends RenderConfig {
   isFeatureEnabled:       (feature: keyof typeof FEATURE_FLAGS) => boolean;
 }
 
-export const renderConfigStore = createStore<IRenderConfigStore>((set, get) => ({
+/** A new render-config store: one per map, so one map's frame rate never lowers another's quality. */
+export const createRenderConfigStore = () => createStore<IRenderConfigStore>((set, get) => ({
   ...DEFAULT_RENDER_CONFIG,
 
   setQualityLevel: (level) => set(getRenderConfigForQuality(level)),
@@ -59,3 +64,6 @@ export const renderConfigStore = createStore<IRenderConfigStore>((set, get) => (
   resetToDefaults: () => set({ ...DEFAULT_RENDER_CONFIG }),
   isFeatureEnabled: (feature) => isFeatureEnabled(feature, get()),
 }));
+
+/** The page-wide render-config store (VisualliCanvas's default). */
+export const renderConfigStore = createRenderConfigStore();

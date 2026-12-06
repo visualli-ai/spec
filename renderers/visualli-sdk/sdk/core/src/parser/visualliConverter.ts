@@ -8,6 +8,7 @@ import type { VisualliLayer } from '../types/layer.js';
 import type { FlatNode, NodeMap } from '../types/mindmap.js';
 import { countLayersBeneath } from './visualliParser.js';
 import { ideaColor } from '../theme/index.js';
+import { categoryFrom, categoryHead } from '../generated/geometry/category.js';
 import { approximateMeasure, ideaKindOf, ideaSize, type IdeaMeasure } from '../rendering/ideaSize.js';
 import { blobProfile, shapeOfLevel } from '../rendering/nodeGeometry.js';
 import { applyCircularLayout, calculateOptimalRadiusPercentage } from '../layout/circularLayout.js';
@@ -147,9 +148,11 @@ function makeFlatNode(
   const label = Array.isArray(node.data.label) ? (node.data.label as string[]).join(' ') : (node.data.label || 'Untitled');
   const branchCount = countLayersBeneath(doc, node.id);
   const kind = ideaKindOf(layer, siblingIndex);
-  // Sized so the label wraps inside the idea's own blob (the design system's blobProfile).
-  const size = ideaSize(kind, label, opts.measure ?? approximateMeasure, opts.labelScale ?? 1, blobProfile(shapeOfLevel(layer.level)));
-  const { topic, custom } = ideaColor(node.data.color, siblingIndex);
+  // A category (category.ts) gives the idea its icon row above the label and, without a colour of its own, its accent.
+  const category = categoryFrom(node.data.category);
+  // Sized so the label (and the category's icon row) wraps inside the idea's own blob (the design system's blobProfile).
+  const size = ideaSize(kind, label, opts.measure ?? approximateMeasure, opts.labelScale ?? 1, blobProfile(shapeOfLevel(layer.level)), categoryHead(category));
+  const { topic, custom } = ideaColor(node.data.color, siblingIndex, category);
   return {
     id: node.id,
     parentId: layer.parentNodeId ?? null,
@@ -159,6 +162,7 @@ function makeFlatNode(
     title: label,
     description: node.data.summary || '',
     color: node.data.color ?? '',
+    ...(category ? { category } : {}),
     ...(topic ? { topic } : {}),
     ...(custom ? { custom } : {}),
     kind,

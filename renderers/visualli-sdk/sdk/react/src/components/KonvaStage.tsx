@@ -10,7 +10,7 @@
 import React, { useRef, useEffect, forwardRef } from 'react';
 import { KStage as Stage } from '../konvaCompat';
 import Konva from 'konva';
-import { useViewportStore } from '../stores/useViewportStore';
+import { useViewportStore } from '../stores/stores';
 import { currentPixelRatio, watchPixelRatio } from '../design/runtime';
 
 export interface KonvaStageProps {

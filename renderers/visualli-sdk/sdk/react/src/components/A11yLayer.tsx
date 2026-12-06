@@ -9,8 +9,8 @@
 // 10k-element DOM.
 
 import React, { memo, useEffect, useMemo, useState } from 'react';
-import { intersectsViewport, nodeBounds, type FlatNode } from '@visualli/core';
-import { useViewportStore } from '../stores/useViewportStore';
+import { categoryName, intersectsViewport, nodeBounds, type FlatNode } from '@visualli/core';
+import { useViewportStore } from '../stores/stores';
 
 const MAX_MIRRORED = 150;
 
@@ -59,7 +59,7 @@ export const A11yLayer = memo(function A11yLayer({ nodes, label, hasChildLayer, 
             <button
               type="button"
               data-node-id={n.id}
-              aria-label={`${n.title}. Depth ${n.level + 1}.${hasChildLayer(n.id) ? ' Has more inside; press Enter to step inside.' : ''}`}
+              aria-label={`${categoryName(n.title, n.category)}. Depth ${n.level + 1}.${hasChildLayer(n.id) ? ' Has more inside; press Enter to step inside.' : ''}`}
               onFocus={() => onFocusNode(n.id)}
               onBlur={() => onFocusNode(null)}
               onClick={() => onActivate(n)}

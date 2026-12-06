@@ -38,11 +38,13 @@ import {
   IMMERSION,
   pointerModeFor,
 } from '@visualli/core';
-import type { FrameInsets, LayerVia } from '@visualli/core';
+import { DETAIL } from '@visualli/core';
+import type { FitContainer, FitResult, FrameInsets, LayerVia } from '@visualli/core';
 
-import { useNodeStore }        from './stores/useNodeStore';
-import { useViewportStore }    from './stores/useViewportStore';
-import { useSelectionStore }   from './stores/stores';
+/** Room (px) kept between the depth trail and the ideas a fit frames. */
+const TRAIL_CLEARANCE = 12;
+
+import { useNodeStore, useViewportStore, useSelectionStore, useCanvasStores, CanvasStoresContext, pageStores, type CanvasStores } from './stores/stores';
 
 import { useKonvaRenderer }          from './hooks/useKonvaRenderer';
 import { useLayerChoreography }      from './hooks/useLayerChoreography';
@@ -68,6 +70,7 @@ import type { AnimatorViewport } from './hooks/useLayerChoreography';
 import { useDesign } from './design/useDesign';
 import { withPills } from './design/containers';
 import { ideaMeasure } from './design/measure';
+import { ideaLabelLayout } from './design/drawing';
 import { paintVars, type IdeaPaint } from './components/Overlays';
 import { ensureDesignSystemStyles, loadCanvasFonts, useFontsEpoch, type DesignSystemAssets } from './design/runtime';
 import { pressTakesMapFocus } from './pressFocus';
@@ -99,13 +102,14 @@ function layerLabel(doc: VisualliDocument, layer: VisualliLayer, layerId: string
   return layer.description ?? layerId;
 }
 
-/** Colour of the idea a layer opens from — the idea's own colour, including the sibling-order topic of an uncoloured
+/** Colour of the idea a layer opens from — the idea's own colour (or its category's accent), including the sibling-order topic of an uncoloured
  *  idea (the design system's TRAIL); the root layer is the map itself, TRAIL.rootTopic. */
 function layerPaint(doc: VisualliDocument, layer: VisualliLayer): IdeaPaint {
   const parentLayer = layer.parentLayerId ? doc.layers.get(layer.parentLayerId) : null;
   const index = parentLayer ? parentLayer.nodes.findIndex(n => n.id === layer.parentNodeId) : -1;
   if (!parentLayer || index < 0) return { topic: TRAIL.rootTopic };
-  const { topic, custom } = ideaColor(parentLayer.nodes[index]!.data.color, index);
+  const parent = parentLayer.nodes[index]!;
+  const { topic, custom } = ideaColor(parent.data.color, index, parent.data.category);
   return topic ? { topic } : { custom: custom! };
 }
 
@@ -224,6 +228,13 @@ export interface VisualliCanvasProps {
   insets?: FrameInsets;
 
   /**
+   * The stores this map keeps its view, ideas, selection and render quality in (createCanvasStores()). Without it the
+   * map uses the page-wide stores, which the exported hooks' getState / setState also act on. Give each map its own
+   * when a page shows more than one, so they never move or redraw each other (VisualliRenderer always does).
+   */
+  stores?: CanvasStores;
+
+  /**
    * Highlight mode (the design system's `ideaHighlight`): a list of idea ids. Listed ideas draw selected (ink outline,
    * lift) and every other idea dimmed, to the same opacity on desktop and touch. `null` or omitted: no highlight. An empty
    * list is no highlight either, unless `picking` is true (nothing chosen yet): then every idea is dimmed. Use it while
@@ -235,6 +246,15 @@ export interface VisualliCanvasProps {
    * needs no `!important`), and an empty `highlightedNodeIds` dims every idea.
    */
   picking?: boolean;
+  /**
+   * The idea whose title the host is editing in a field of its own (e.g. an edit mode's inline rename). The canvas
+   * doesn't draw that idea's label (its text and its category's icon), so there is one copy: the host's field. As the
+   * design system's editor does, the host shows an idea's category icon above its field, muted
+   * (`CATEGORY_ICON.editingOpacity`, drawn from `CATEGORY_ICONS`), never as part of the text. Size the idea
+   * with its icon row as the person types (`ideaSize(..., categoryHead(category))`). `null` or omitted: no title is
+   * being edited.
+   */
+  editingTitleNodeId?: string | null;
 
   className?: string;
   style?: React.CSSProperties;
@@ -242,7 +262,20 @@ export interface VisualliCanvasProps {
 
 // ── Component ─────────────────────────────────────────────────────────────────
 
+/**
+ * The map. Its view, ideas, selection and render quality live in `props.stores` (createCanvasStores()), or in the
+ * page-wide stores when none are given; everything it renders reads them through useCanvasStores().
+ */
 export default function VisualliCanvas(props: VisualliCanvasProps) {
+  return (
+    <CanvasStoresContext.Provider value={props.stores ?? pageStores}>
+      <VisualliCanvasBody {...props} />
+    </CanvasStoresContext.Provider>
+  );
+}
+
+function VisualliCanvasBody(props: VisualliCanvasProps) {
+  const viewportApi = useCanvasStores().viewport;
   const { insets, chromaticImmersion = IMMERSION.defaultOn, onNodeClick, onLayerChange, onNodeHover, renderOverlay, renderNodeContent, navigationStackTop, navigationStackLeft, className = '', style } = props;
   // The host's hover callback, read through a ref so the stage's pointer handlers stay stable when it changes.
   const onNodeHoverRef = useRef(onNodeHover);
@@ -320,7 +353,7 @@ export default function VisualliCanvas(props: VisualliCanvasProps) {
     // Backing out lands on each parent's fit view, as after stepping inside (handleNavigate keeps the same).
     const viewports = ids.slice(0, -1).map((id) => {
       const fitNodes = (() => { try { return getNodesForLayer(d, id, sizing); } catch { return [] as FlatNode[]; } })();
-      const v = calculateFitView(fitNodes, cw, ch, withPills(getContainersForLayer(d, id) as ContainerGroup[], design), insetsRef.current);
+      const v = fitLayer(fitNodes, cw, ch, withPills(getContainersForLayer(d, id) as ContainerGroup[], design));
       return { centerX: v.centerX, centerY: v.centerY, zoomLevel: v.zoomLevel };
     });
     return { stack, viewports };
@@ -517,9 +550,50 @@ export default function VisualliCanvas(props: VisualliCanvasProps) {
 
   // The host's insets, kept in a ref for the fits below; the canvas refits when they change (a panel docked or folded)
   // the way it does when it resizes.
+  const designRef = useRef(design);
+  designRef.current = design;
   const insetsRef = useRef(insets);
   insetsRef.current = insets;
   const insetsKey = insets ? `${insets.top ?? 0},${insets.right ?? 0},${insets.bottom ?? 0},${insets.left ?? 0}` : '';
+
+  // The depth trail sits over the canvas's top-left corner: every fit keeps the ideas out from under it. The trail's
+  // box is measured (it grows with each step inside), and the fit reserves room beside it or below it, whichever
+  // leaves the ideas larger. The canvas refits when the trail changes size, as it does for the host's insets.
+  const trailBoxRef = useRef<{ right: number; bottom: number } | null>(null);
+  const [trailKey, setTrailKey] = useState('');
+  useEffect(() => {
+    const host = containerRef.current;
+    const trail = host?.querySelector<HTMLElement>('.vi-map__trail');
+    if (!host || !trail || typeof ResizeObserver === 'undefined') return;
+    const measure = () => {
+      const h = host.getBoundingClientRect(), t = trail.getBoundingClientRect();
+      const box = t.width && t.height ? { right: Math.ceil(t.right - h.left), bottom: Math.ceil(t.bottom - h.top) } : null;
+      trailBoxRef.current = box;
+      setTrailKey(box ? `${box.right},${box.bottom}` : '');
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(trail);
+    return () => ro.disconnect();
+  }, [doc, navStack.length > 0]); // eslint-disable-line react-hooks/exhaustive-deps -- re-attach once the trail is drawn
+  const fitLayer = useCallback((fitNodes: FlatNode[], cw: number, ch: number, containers: ReadonlyArray<FitContainer> = []) => {
+    const base = insetsRef.current;
+    const centred = calculateFitView(fitNodes, cw, ch, containers, base);
+    const t = trailBoxRef.current;
+    if (!t) return centred;
+    // Framed as always (centred) unless an idea would sit under the trail.
+    const under = (f: FitResult) => fitNodes.some((n) => {
+      const x = (n.x - f.centerX) * f.zoomLevel + cw / 2, y = (n.y - f.centerY) * f.zoomLevel + ch / 2;
+      return x - (n.width / 2) * f.zoomLevel < t.right + TRAIL_CLEARANCE && y - (n.height / 2) * f.zoomLevel < t.bottom + TRAIL_CLEARANCE;
+    });
+    if (!under(centred)) return centred;
+    const beside = calculateFitView(fitNodes, cw, ch, containers, { ...base, left: Math.max(base?.left ?? 0, t.right + TRAIL_CLEARANCE) });
+    const below = calculateFitView(fitNodes, cw, ch, containers, { ...base, top: Math.max(base?.top ?? 0, t.bottom + TRAIL_CLEARANCE) });
+    const clear = below.zoomLevel > beside.zoomLevel ? below : beside;
+    // A small map may not have room for both: readable labels come first, so then the trail overlaps.
+    const readable = (zoom: number) => fitNodes.every((n) => !n.title || ideaLabelLayout(n, designRef.current, zoom).px * zoom >= DETAIL.labelMinPx);
+    return readable(clear.zoomLevel) ? clear : centred;
+  }, []);
 
   const fitToScreen = useCallback(() => {
     if (flatNodes.length === 0) return;
@@ -529,12 +603,12 @@ export default function VisualliCanvas(props: VisualliCanvasProps) {
     const cw = canvasSizeRef.current.width  || containerRef.current?.getBoundingClientRect().width  || 800;
     const ch = canvasSizeRef.current.height || containerRef.current?.getBoundingClientRect().height || 600;
     // Every layer, the root included, fits the same way (the design system's fit; never beyond VIEW.fitMax).
-    const { centerX, centerY, zoomLevel } = calculateFitView(flatNodes, cw, ch, fitContainers, insetsRef.current);
+    const { centerX, centerY, zoomLevel } = fitLayer(flatNodes, cw, ch, fitContainers);
     // Zoom limits (VIEW) apply relative to the fit, as in the design system's map.
-    useViewportStore.getState().setFit(zoomLevel, centerX, centerY);
+    viewportApi.getState().setFit(zoomLevel, centerX, centerY);
     setCenter(centerX, centerY);
     setZoom(zoomLevel);
-  }, [flatNodes, fitContainers, setCenter, setZoom]);
+  }, [flatNodes, fitContainers, setCenter, setZoom, fitLayer, viewportApi]);
 
   // Keep ref in sync after every render so async callbacks always use latest closure
   fitToScreenRef.current = fitToScreen;
@@ -551,14 +625,14 @@ export default function VisualliCanvas(props: VisualliCanvasProps) {
     if (!canvasWidth || !canvasHeight) return;
     if (!didFitAfterMeasureRef.current) { didFitAfterMeasureRef.current = true; fitToScreenRef.current(); return; }
     if (flatNodes.length === 0 || isTransitioningRef.current) return; // a layer change fits when it completes
-    const s = useViewportStore.getState();
+    const s = viewportApi.getState();
     const oldFit = { centerX: s.fitCenterX, centerY: s.fitCenterY, zoomLevel: s.fitScale };
-    const newFit = calculateFitView(flatNodes, canvasWidth, canvasHeight, fitContainers, insetsRef.current);
+    const newFit = fitLayer(flatNodes, canvasWidth, canvasHeight, fitContainers);
     const { centerX, centerY, zoomLevel } = refitView(s, oldFit, newFit);
     s.setFit(newFit.zoomLevel, newFit.centerX, newFit.centerY);
     setCenter(centerX, centerY);
     setZoom(zoomLevel);
-  }, [canvasWidth, canvasHeight, insetsKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [canvasWidth, canvasHeight, insetsKey, trailKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── Layer transitions ─────────────────────────────────────────────────────
 
@@ -570,6 +644,7 @@ export default function VisualliCanvas(props: VisualliCanvasProps) {
     canvasWrapperRef,
     reducedMotion: design.comfort.reducedMotion || props.reveal === 'instant',
     insets,
+    fit: fitLayer,
     onSwapLayer: (childLayerId) => {
       const childLayer = doc?.layers.get(childLayerId);
       if (!childLayer || !doc) return;
@@ -633,7 +708,7 @@ export default function VisualliCanvas(props: VisualliCanvasProps) {
     // rather than the arbitrary zoom that happened to trigger the navigation.
     const cw = canvasSizeRef.current.width  || 800;
     const ch = canvasSizeRef.current.height || 600;
-    const fitVp = calculateFitView(flatNodes, cw, ch, fitContainers, insetsRef.current);
+    const fitVp = fitLayer(flatNodes, cw, ch, fitContainers);
     parentViewports.current.push({ centerX: fitVp.centerX, centerY: fitVp.centerY, zoomLevel: fitVp.zoomLevel });
 
     stepTargetRef.current = { paint: { topic: node.topic, custom: node.custom }, label: node.title };
@@ -643,7 +718,7 @@ export default function VisualliCanvas(props: VisualliCanvasProps) {
 
     diveInto(node, childLayerId, childNodes);
     return true;
-  }, [doc, currentLayerId, nodes, isAnimating, diveInto, sizing, flatNodes, fitContainers]);
+  }, [doc, currentLayerId, nodes, isAnimating, diveInto, sizing, flatNodes, fitContainers, fitLayer]);
 
   /** Back out to the trail entry at `targetIndex`. Returns whether it started. */
   const handleNavigateBack = useCallback((targetIndex: number, via: LayerVia = 'trail'): boolean => {
@@ -802,17 +877,17 @@ export default function VisualliCanvas(props: VisualliCanvasProps) {
   const sheetHeight = Math.min(SHEET.maxHeight, Math.round((viewport.canvasHeight || canvasSizeRef.current.height || 600) * SHEET.heightRatio));
 
   /** Open the bottom sheet for an idea, scrolling the map so the idea stays visible above it. */
-  const openSheet = (node: FlatNode) => {
+  const openSheet = useCallback((node: FlatNode) => {
     setPinnedId(node.id);
     setSheetExpanded(false);
     setHoveredNode(null);
-    const vp = useViewportStore.getState();
+    const vp = viewportApi.getState();
     const ch = canvasSizeRef.current.height || vp.canvasHeight;
     const sh = Math.min(SHEET.maxHeight, Math.round(ch * SHEET.heightRatio));
     const screenY = (node.y - vp.centerY) * vp.zoomLevel + ch / 2;
     const reach = nodeRadii(node).ry * vp.zoomLevel;
     if (screenY + reach > ch - sh - 12 || screenY - reach < 0) vp.setCenter(vp.centerX, node.y + sh / (2 * vp.zoomLevel));
-  };
+  }, [viewportApi]);
   // Close the sheet when the layer changes.
   useEffect(() => { setPinnedId(null); }, [currentLayerId]);
 
@@ -1021,7 +1096,7 @@ export default function VisualliCanvas(props: VisualliCanvasProps) {
     touchPointsRef.current.set(e.pointerId, localOf(e));
     if (touchPointsRef.current.size !== 2 || isTransitioningRef.current || isAnimating()) return;
     const [a, b] = [...touchPointsRef.current.values()];
-    const vp = useViewportStore.getState();
+    const vp = viewportApi.getState();
     pinchRef.current = { d0: Math.hypot(a.x - b.x, a.y - b.y), m0: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, z0: vp.zoomLevel, c0: { x: vp.centerX, y: vp.centerY } };
     // The first finger's press becomes part of the pinch: no tap, pan or drag comes of it.
     rendererCancelPan();
@@ -1039,7 +1114,7 @@ export default function VisualliCanvas(props: VisualliCanvasProps) {
     const p = pinchRef.current;
     if (!p || touchPointsRef.current.size < 2) return;
     const [a, b] = [...touchPointsRef.current.values()];
-    const fit = useViewportStore.getState().fitScale;
+    const fit = viewportApi.getState().fitScale;
     const z = pinchZoom(p.z0 / fit, p.d0, Math.hypot(a.x - b.x, a.y - b.y)) * fit; // VIEW's limits relative to the fit
     const m = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
     const cw = canvasSizeRef.current.width || containerRef.current?.clientWidth || 800;
@@ -1162,7 +1237,7 @@ export default function VisualliCanvas(props: VisualliCanvasProps) {
     else if (touchModeRef.current && (node.description || childLayer)) openSheet(node);
     else if (childLayer) handleNavigate(node.id);
     onNodeClick?.(node);
-  }, [doc, currentLayerId, handleNavigate, onNodeClick]);
+  }, [doc, currentLayerId, handleNavigate, onNodeClick, openSheet]);
 
   const stepInside = useCallback((nodeId: string) => { setHoveredNode(null); handleNavigate(nodeId); }, [handleNavigate]);
 
@@ -1271,6 +1346,7 @@ export default function VisualliCanvas(props: VisualliCanvasProps) {
               peekedNodeId={touchMode ? pinnedId : null}
               highlightedNodeIds={props.highlightedNodeIds}
               picking={props.picking}
+              editingTitleNodeId={props.editingTitleNodeId}
             />
             {/* Container names above connectors and ideas, so nothing runs over them. */}
             <KonvaContainerLabelLayer containers={containers} connections={connections} design={design} />

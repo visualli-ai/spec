@@ -29,6 +29,9 @@ export type { Hull, Box as LabelBox, LabelPlacement, LabelSide, Pt, PillSize } f
 export { TERM, PEEK, SHEET, VIEW, GESTURE, BACK, FRAME, PEEK_PLACEMENT, TRAIL, pointerModeFor, hoverOpensTerm, pinchZoom, zoomAround, layerBounds, ideaHighlight, fitView, fitViewInset, FIT_ROOM, peekPosition } from './generated/geometry/interaction.js';
 export type { FrameBox, FrameInsets, LayerVia } from './generated/geometry/interaction.js';
 // Level of detail: what an idea draws at the size it's seen, and when shadows are skipped (geometry/detail.ts, verbatim).
-export { DETAIL, ideaDetail, shadowsShown } from './generated/geometry/detail.js';
-export type { IdeaDetail } from './generated/geometry/detail.js';
+export { DETAIL, ideaDetail, shadowsShown, labelDetail } from './generated/geometry/detail.js';
+export type { IdeaDetail, LabelDetail } from './generated/geometry/detail.js';
+// Idea categories: what kind of thing an idea is (`data.category`), its accent, icon and accessible name (geometry/category.ts, verbatim).
+export { CATEGORY_ORDER, CATEGORIES, CATEGORY_ICONS, CATEGORY_ICON, CATEGORY_HEAD_EM, categoryFrom, categoryColor, categoryHead, categoryName } from './generated/geometry/category.js';
+export type { CategoryId, CategoryInfo, IconPart } from './generated/geometry/category.js';
 export { TOPIC_ORDER, CUSTOM, IMMERSION, topicFor } from './generated/geometry/color.js';

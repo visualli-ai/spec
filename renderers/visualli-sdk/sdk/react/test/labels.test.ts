@@ -3,7 +3,7 @@
 // crosses the outline at any zoom.
 
 import { describe, expect, it } from 'vitest';
-import { approximateMeasure, blobProfile, ideaSize, labelLayout, lineWidthsInShape, shapeOfLevel, type IdeaKind } from '@visualli/core';
+import { CATEGORIES, CATEGORY_HEAD_EM, CATEGORY_ICONS, CATEGORY_ORDER, approximateMeasure, blobProfile, ideaSize, labelLayout, lineWidthsInShape, shapeOfLevel, type IdeaKind } from '@visualli/core';
 import { makeDesign } from '../src/design/design';
 import { ideaLabelLayout } from '../src/design/drawing';
 
@@ -39,5 +39,32 @@ describe('idea labels: grow, then wrap inside the blob (labelLayout + blobProfil
     const [a, b, c] = lineWidthsInShape(3, 30, profile(130, 96));
     expect(b!).toBeGreaterThan(a!);
     expect(b!).toBeGreaterThan(c!);
+  });
+});
+
+describe('a category\'s icon row (category.ts): the label wraps below it, as the design system lays it out', () => {
+  for (const [kind, title, level] of LABELS) {
+    const profile = blobProfile(shapeOfLevel(level));
+    const size = ideaSize(kind, title, approximateMeasure, d.labelScale, profile, CATEGORY_HEAD_EM);
+    const node = { kind, title, level, width: size.width, height: size.height, category: 'person' as const };
+    it(`${kind} "${title}" with a category matches labelLayout(headEm) at every zoom`, () => {
+      for (const zoom of ZOOMS) {
+        const sdk = ideaLabelLayout(node, d, zoom);
+        const ds = labelLayout(kind, title, size, zoom, approximateMeasure, d.labelScale, profile, CATEGORY_HEAD_EM);
+        expect(sdk.lines).toEqual(ds.lines);
+        expect(sdk.head).toBeCloseTo(ds.head, 6);
+      }
+    });
+  }
+  it('an idea without a category keeps no row', () => {
+    const [kind, title, level] = LABELS[1]!;
+    const size = ideaSize(kind, title, approximateMeasure, d.labelScale, blobProfile(shapeOfLevel(level)));
+    expect(ideaLabelLayout({ kind, title, level, width: size.width, height: size.height }, d, 1).head).toBe(0);
+  });
+});
+
+describe('category icons are drawn from the design system\'s geometry', () => {
+  it('every category has an icon with parts', () => {
+    for (const c of CATEGORY_ORDER) expect((CATEGORY_ICONS[CATEGORIES[c].icon] ?? []).length).toBeGreaterThan(0);
   });
 });

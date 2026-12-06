@@ -18,6 +18,7 @@
 import React, { useEffect, useRef, useState, useMemo } from 'react';
 import type { VisualliDocument, Comfort, ThemeInput, TopicName, LayerVia } from '@visualli/core';
 import { blobPath, parseVisualliFile, shapeForLevel, IMMERSION } from '@visualli/core';
+import { createCanvasStores } from './stores/stores';
 import VisualliCanvas from './VisualliCanvas';
 import { useDesign } from './design/useDesign';
 import { ensureDesignSystemStyles, type DesignSystemAssets } from './design/runtime';
@@ -95,6 +96,8 @@ export interface VisualliRendererProps {
   highlightedNodeIds?: string[] | null;
   /** The host is picking ideas: a crosshair cursor, and an empty `highlightedNodeIds` dims every idea (see VisualliCanvas `picking`). */
   picking?: boolean;
+  /** The idea whose title the host is editing in a field of its own: its label (text and category icon) isn't drawn (see VisualliCanvas `editingTitleNodeId`). */
+  editingTitleNodeId?: string | null;
   /** Where the zoom / fit controls sit: 'top-right' (default, the design system's placement) or 'bottom-right'. */
   controlsPosition?: 'top-right' | 'bottom-right';
   /** Show the zoom / fit controls (default true). `false` hides only the strip; wheel, pinch and keyboard zoom stay. */
@@ -357,6 +360,7 @@ export default function VisualliRenderer({
   backGestures,
   highlightedNodeIds,
   picking,
+  editingTitleNodeId,
   width = '100%',
   height = '100%',
   useWorker = true,
@@ -369,6 +373,9 @@ export default function VisualliRenderer({
   // Resolve once here so the empty / loading / error states carry the same theme attributes as the map.
   const design = useDesign({ theme, comfort, respectForcedColors });
   useState(() => { ensureDesignSystemStyles({ fontBaseUrl, loadWebFonts }); return true; });
+  // Each map keeps its own view, ideas and selection, so several on one page never move each other.
+  const [stores] = useState(createCanvasStores);
+
 
   const cssWidth  = typeof width  === 'number' ? `${width}px`  : width;
   const cssHeight = typeof height === 'number' ? `${height}px` : height;
@@ -409,6 +416,7 @@ export default function VisualliRenderer({
   return (
     <div className={className} style={wrapperStyle}>
       <VisualliCanvas
+        stores={stores}
         preParsedVisualli={resolvedDoc ?? undefined}
         theme={theme}
         comfort={comfort}
@@ -423,6 +431,7 @@ export default function VisualliRenderer({
         backGestures={backGestures}
         highlightedNodeIds={highlightedNodeIds}
         picking={picking}
+        editingTitleNodeId={editingTitleNodeId}
         fontBaseUrl={fontBaseUrl}
         loadWebFonts={loadWebFonts}
         chromaticImmersion={chromaticImmersion}

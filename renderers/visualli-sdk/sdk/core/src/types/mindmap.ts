@@ -2,6 +2,7 @@
 
 import type { TopicName } from '../generated/designSystem.js';
 import type { IdeaKind } from '../generated/geometry/idea.js';
+import type { CategoryId } from '../generated/geometry/category.js';
 
 export interface MindMapNode {
   id: string;
@@ -40,6 +41,9 @@ export interface FlatNode {
   // Visual
   /** Colour as authored in the document (any CSS colour, or a topic name); empty when the file gives none. */
   color: string;
+  /** What kind of thing the idea is (the file's `data.category`, when it names one of the design system's categories,
+   *  category.ts): its icon is drawn above the label and its accessible name leads with it. */
+  category?: CategoryId;
   /** Design-system topic this idea is drawn with (fill + ring colour per theme): a named or missing colour. */
   topic?: TopicName;
   /** A colour that isn't a topic, drawn as given (the design system's customColor); `ring` null → the `edge` token. */

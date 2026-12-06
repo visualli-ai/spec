@@ -1,6 +1,6 @@
 // ─── Viewport Store ───────────────────────────────────────────────────────────
 
-import { create } from 'zustand';
+import { createStore } from 'zustand/vanilla';
 import type { ViewportState } from '@visualli/core';
 import {
   panViewport,
@@ -51,7 +51,8 @@ const getVP = (s: IViewportStore): ViewportState => ({
   visibleBounds: s.visibleBounds,
 });
 
-export const useViewportStore = create<IViewportStore>((set, get) => {
+/** A new viewport store (where the map looks, how far it's zoomed): one per map. */
+export const createViewportStore = () => createStore<IViewportStore>((set, get) => {
   const init = makeInitial(DEFAULT_CANVAS_WIDTH, DEFAULT_CANVAS_HEIGHT);
   return {
     ...init,

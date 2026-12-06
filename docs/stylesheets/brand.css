@@ -446,3 +446,18 @@ body { background: var(--canvas); }
   white-space: nowrap;
   margin-top: .25rem;
 }
+
+/* Category icons in the spec tables (docs/spec.md): drawn in the text color, centred on the line. */
+.vi-category-icon { vertical-align: middle; }
+/* Accent swatches beside the accent names: a small idea in the accent's light-theme fill and ring, kept on one line with its name. */
+.vi-accent { white-space: nowrap; }
+.vi-accent-swatch { vertical-align: middle; margin-right: 0.35em; }
+/* The accents grid (docs/spec.md): each cell painted with its theme's canvas, the swatch centred. */
+.md-typeset td.vi-accents__cell { text-align: center; vertical-align: middle; padding: 0.45em 0.4em; }
+.md-typeset td.vi-accents__cell svg { display: block; margin: 0 auto; }
+/* Comfort settings (docs/concepts.md): each setting's live example, with the setting on. */
+.md-typeset .vi-comfort table td { vertical-align: top; }
+.md-typeset .vi-comfort table td:nth-child(3) { width: 55%; min-width: 280px; }
+.vi-comfort__map { border: 1px solid var(--md-default-fg-color--lightest); border-radius: 8px; overflow: hidden; }
+/* Key entities (docs/concepts.md): a small impression of each, drawn with the design system's shapes. */
+.vi-entity { display: block; max-width: none; }

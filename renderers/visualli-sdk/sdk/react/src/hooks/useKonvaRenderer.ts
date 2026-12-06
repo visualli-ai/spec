@@ -15,7 +15,7 @@ import type Konva from 'konva';
 
 // useLayoutEffect in the browser; useEffect on the server, where layout effects don't run (and React would warn).
 const useIsoLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
-import { useViewportStore } from '../stores/useViewportStore';
+import { useViewportStore } from '../stores/stores';
 import { useRenderConfigStore } from '../stores/stores';
 
 export interface UseKonvaRendererOptions {

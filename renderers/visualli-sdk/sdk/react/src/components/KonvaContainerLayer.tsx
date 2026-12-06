@@ -9,7 +9,7 @@ import React, { useRef, useLayoutEffect, useMemo } from 'react';
 import { KLayer as Layer, KShape as Shape } from '../konvaCompat';
 import type Konva from 'konva';
 import type { FlatNode } from '@visualli/core';
-import { useNodeStore } from '../stores/useNodeStore';
+import { useNodeStore } from '../stores/stores';
 import { DEFAULT_DESIGN, type Design } from '../design/design';
 import { useFontsEpoch } from '../design/runtime';
 import { drawHull, layoutContainers, type ConnectionInput, type PlacedContainer } from '../design/containers';

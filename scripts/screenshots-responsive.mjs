@@ -34,8 +34,8 @@ try {
       else { await page.mouse.click(p.x, p.y); }
       await page.evaluate(() => window.__bench.changed); await page.waitForTimeout(400); await page.waitForFunction(() => document.querySelector('.vi-map')?.dataset.viReveal === 'idle', null, { timeout: 15000 }); await page.waitForTimeout(300);
     };
-    await go('The Water Cycle'); await go('Condensation');
-    const leaf = await pos('Cloud Formation');
+    await go('Apollo 11'); await go('The journey');
+    const leaf = await pos('Splashdown');
     if (touch) { await page.touchscreen.tap(leaf.x, leaf.y); await page.waitForSelector('.vi-fact--sheet'); }
     else { await page.mouse.move(leaf.x - 25, leaf.y - 25); await page.waitForTimeout(80); await page.mouse.move(leaf.x, leaf.y); await page.waitForSelector('.vi-peek'); }
     await page.waitForTimeout(800);

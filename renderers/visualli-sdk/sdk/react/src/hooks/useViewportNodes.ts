@@ -9,7 +9,7 @@
 import { useMemo, useRef } from 'react';
 import type { FlatNode } from '@visualli/core';
 import { RBushSpatialIndex, getViewportVisibleNodes } from '@visualli/core';
-import { useViewportStore } from '../stores/useViewportStore';
+import { useViewportStore } from '../stores/stores';
 
 const SPATIAL_INDEX_THRESHOLD = 200;
 

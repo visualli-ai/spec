@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.2.22 — 2026-12-06
+
+**Conforms to design system 0.3.8** (the sync that brings idea categories, `geometry/category.ts`, #85).
+
+### Added
+- **Idea categories: `data.category`.** A node may now say what kind of thing it is: one of `concept`, `place`, `person`, `organization`, `event`, `work`, `process`, `claim`. It is optional (every older file has none) and any other value is invalid (`visualli.schema.json`). How a file's categories are chosen is up to whoever writes it.
+  - **Drawn as the design system draws it** (`geometry/category.ts`, verbatim): the category's icon in `node-ink` above the label, 1.5x the text, the idea sized to hold the row (`ideaSize` / `labelLayout` `headEm`); zoomed out until the label would be under 9px on screen, the icon alone, centred (`labelDetail`), unless the idea is hovered, selected or focused.
+  - **Color**: an idea's own `color` still wins; with none, its category's accent (concept sun, place teal, person coral, organization harbor, event berry, work amber, process stone, claim iris); with neither, sibling order as before. The canvas, the immersion color and the depth trail follow it (`ideaColor(color, siblingIndex, category)`).
+  - **Accessible name** leads with the category: "Person: Mahatma Gandhi".
+  - A missing or unknown category is no category: the idea looks exactly as before.
+- **`@visualli/core` exports** `CATEGORY_ORDER`, `CATEGORIES`, `CATEGORY_ICONS`, `CATEGORY_ICON`, `CATEGORY_HEAD_EM`, `categoryFrom`, `categoryColor`, `categoryHead`, `categoryName`, `labelDetail` and their types; `FlatNode.category`; `ideaColor` takes the category as an optional third argument.
+- **`editingTitleNodeId`** (VisualliCanvas, VisualliRenderer): the idea whose title the host is editing. The canvas doesn't draw that idea's label, text or icon, so it never shows twice; the host's field shows the category's icon above it, muted (`CATEGORY_ICON.editingOpacity`), and sizes the idea with `categoryHead`.
+- **The example map is now Apollo 11** (`examples/example.visualli`, shown on the docs home page): 43 ideas, five levels deep, every idea with a category and all eight used, with connectors and groups on every layer below the top. It replaces The Water Cycle. The smoke tests follow it.
+- **Docs**: *Categories* in the specification says what each category stands for and the question it answers, why these eight, and how to choose one.
+- **Bindings**: `data.category` in the TypeScript and Python models, and `CATEGORIES` / `categoryOf` (`category_of`) read from the design system. `make generate` fails if the schema's list and the design system's ever differ.
+
+### Fixed
+- **Several maps on one page no longer move each other.** Each map keeps its view, ideas, selection and render quality in stores of its own (`createCanvasStores()`, `useCanvasStores()`), and everything it renders reads them. `VisualliRenderer` gives every map its own; `VisualliCanvas` keeps the page-wide stores unless given `stores`, so a host that reads or seeds `useNodeStore` / `useViewportStore` with `getState` / `setState` works as before.
+- **Ideas stay clear of the depth trail.** A map is framed centred as before; only when an idea would sit under the trail does the fit make room beside or below it (whichever keeps ideas larger), and only if every label stays readable. The trail is measured as it grows.
+
 ## 0.2.21 — 2026-12-05
 
 **Conforms to design system 0.3.7** (no design-system change: an SDK-only fix).
