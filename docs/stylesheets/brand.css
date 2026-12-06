@@ -449,3 +449,6 @@ body { background: var(--canvas); }
 
 /* Category icons in the spec tables (docs/spec.md): drawn in the text color, centred on the line. */
 .vi-category-icon { vertical-align: middle; }
+/* Accent swatches beside the accent names: a small idea in the accent's light-theme fill and ring, kept on one line with its name. */
+.vi-accent { white-space: nowrap; }
+.vi-accent-swatch { vertical-align: middle; margin-right: 0.35em; }
