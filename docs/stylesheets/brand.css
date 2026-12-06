@@ -446,3 +446,6 @@ body { background: var(--canvas); }
   white-space: nowrap;
   margin-top: .25rem;
 }
+
+/* Category icons in the spec tables (docs/spec.md): drawn in the text color, centred on the line. */
+.vi-category-icon { vertical-align: middle; }
