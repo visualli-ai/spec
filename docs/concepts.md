@@ -95,16 +95,16 @@ These are the building blocks. See the Specification page for exact JSONL fields
 
 ## Inclusive by design
 
-People don't all see, focus or read the same way. A Visualli map never carries meaning in color alone: every idea also has its words, its shape, its place in the structure and, with a category, an icon and a spoken name. When one signal is missed, another still carries it. That is what lets a renderer change the palette for the reader without changing the file. Every renderer offers the same eight themes, four palettes in light and dark, and the reader chooses; a file never does.
+People don't all see, focus or read the same way. So a map never carries meaning in color alone: every idea also has its words, its shape, its place and, with a category, an icon. If one signal is missed, another carries it. That lets the reader pick a palette (four, each in light and dark) without changing the file.
 
 | Palette | Who it helps | What changes |
 |---|---|---|
-| **Standard** | Most readers | Soft pastels from the Visualli logo, gentle enough to read for a long time. Dark mode cuts glare in dim rooms and is easier on light-sensitive eyes. |
-| **Focus** | Readers whose attention is easily pulled by color, such as many people with ADHD | Muted, desaturated accents. Strong color is one of the few things the eye notices before we decide to look, so a map full of it competes for attention. Softened, the structure leads instead of the colors. |
-| **Color-safe** | The 1 in 12 men and 1 in 200 women who see some colors differently (color vision deficiency, most often red and green) | Accents from the Okabe & Ito palette, designed to stay distinct for the common kinds. Colors that would look alike are moved apart: teal becomes bluish green, amber sky blue, coral orange, berry vermilion, iris reddish purple. |
-| **High contrast** | Readers with low vision, and anyone reading in bright sunlight or on a dim screen | A pure white or black canvas and much darker (or, in dark, brighter) outlines, so every idea's edge stands out. The SDK switches to it when the operating system asks for forced colors. |
+| **Standard** | Most readers | Soft pastels, easy on the eyes for long reading. Dark cuts glare. |
+| **Focus** | Readers easily pulled by color, such as many with ADHD | Muted accents. Bright color grabs the eye before we choose to look; softened, the structure leads. |
+| **Color-safe** | The 1 in 12 men and 1 in 200 women who see some colors differently | Okabe & Ito colors, which stay distinct for common color blindness; look-alikes are moved apart. |
+| **High contrast** | Low vision, bright sunlight, dim screens | Pure white or black canvas and strong outlines. Turns on when the system asks for forced colors. |
 
-Each accent, drawn as an idea on each theme's canvas:
+Every accent on every theme:
 
 <table>
 <thead>
@@ -125,15 +125,15 @@ Each accent, drawn as an idea on each theme's canvas:
 
 ### Comfort settings
 
-Three settings that work with any palette, and with each other. Each example is the example map with the setting on.
+Three settings that work with any palette and with each other.
 
 <div class="vi-comfort" markdown="0">
 <table>
 <thead><tr><th>Setting</th><th>What it does</th><th>With it on</th></tr></thead>
 <tbody>
-<tr><td><strong>Reduced motion</strong></td><td>Nothing moves: layers fade in at once, stepping in or out cross-fades, ideas don't lift on hover. Follows the device's setting by default.<br>For readers who find motion distracting or dizzying.<br><em>Click Apollo Guidance Computer to see it.</em></td><td><div class="vi-embed vi-comfort__map" data-source="assets/example.visualli" data-layer-path="52e2777a-8805-403e-b9be-11ea69108215,7b738869-dd2e-48a2-bc67-142fee30bab0,35e302f1-9bab-4e13-8347-6b330d475209,9e74d873-c8a1-41e6-8f43-3363ec5bad6e" data-height="280" data-comfort="reduced-motion"></div></td></tr>
-<tr><td><strong>Readable type</strong></td><td>Handwritten letters become Atkinson Hyperlegible, made by the Braille Institute so look-alikes (I, l, 1; O, 0) stay distinct.<br>For low vision, or anyone who finds handwriting hard to read.</td><td><div class="vi-embed vi-comfort__map" data-source="assets/example.visualli" data-layer-path="52e2777a-8805-403e-b9be-11ea69108215,7b738869-dd2e-48a2-bc67-142fee30bab0,35e302f1-9bab-4e13-8347-6b330d475209,9e74d873-c8a1-41e6-8f43-3363ec5bad6e" data-height="280" data-comfort="readable-type"></div></td></tr>
-<tr><td><strong>Larger text</strong></td><td>All text 15% larger; ideas grow to fit, so nothing is cut off.<br>For anyone who needs bigger text, or reads on a small screen.</td><td><div class="vi-embed vi-comfort__map" data-source="assets/example.visualli" data-layer-path="52e2777a-8805-403e-b9be-11ea69108215,7b738869-dd2e-48a2-bc67-142fee30bab0,35e302f1-9bab-4e13-8347-6b330d475209,9e74d873-c8a1-41e6-8f43-3363ec5bad6e" data-height="280" data-comfort="larger-text"></div></td></tr>
+<tr><td><strong>Reduced motion</strong></td><td>Nothing moves; layers simply fade. Follows the device's setting.<br>For readers who find motion distracting or dizzying.<br><em>Click Apollo Guidance Computer.</em></td><td><div class="vi-embed vi-comfort__map" data-source="assets/example.visualli" data-layer-path="52e2777a-8805-403e-b9be-11ea69108215,7b738869-dd2e-48a2-bc67-142fee30bab0,35e302f1-9bab-4e13-8347-6b330d475209,9e74d873-c8a1-41e6-8f43-3363ec5bad6e" data-height="280" data-comfort="reduced-motion"></div></td></tr>
+<tr><td><strong>Readable type</strong></td><td>Handwriting becomes Atkinson Hyperlegible, where I, l, 1 and O, 0 never look alike.<br>For low vision, or anyone who finds handwriting hard to read.</td><td><div class="vi-embed vi-comfort__map" data-source="assets/example.visualli" data-layer-path="52e2777a-8805-403e-b9be-11ea69108215,7b738869-dd2e-48a2-bc67-142fee30bab0,35e302f1-9bab-4e13-8347-6b330d475209,9e74d873-c8a1-41e6-8f43-3363ec5bad6e" data-height="280" data-comfort="readable-type"></div></td></tr>
+<tr><td><strong>Larger text</strong></td><td>Text 15% larger; ideas grow to fit.<br>For anyone who needs bigger text.</td><td><div class="vi-embed vi-comfort__map" data-source="assets/example.visualli" data-layer-path="52e2777a-8805-403e-b9be-11ea69108215,7b738869-dd2e-48a2-bc67-142fee30bab0,35e302f1-9bab-4e13-8347-6b330d475209,9e74d873-c8a1-41e6-8f43-3363ec5bad6e" data-height="280" data-comfort="larger-text"></div></td></tr>
 </tbody>
 </table>
 </div>
