@@ -1,4 +1,4 @@
-/* Styles for the spec components (map, nodes, connectors, peek, terms, depth trail, controls) — generated from the Visualli design system (v0.3.7). Do not edit here: changes come in through PRs from the private design system. MIT license, see ../LICENSE. */
+/* Styles for the spec components (map, nodes, connectors, peek, terms, depth trail, controls) — generated from the Visualli design system (v0.3.8). Do not edit here: changes come in through PRs from the private design system. MIT license, see ../LICENSE. */
 .vi-map { --vi-fs-body: 15px; --vi-fs-sm: 13px; --vi-fs-cap: 12px; --vi-lh-body: 22px; --vi-label-scale: 1; }
 [data-theme$="dark"] :where([class^="vi-"], [class*=" vi-"]) { color-scheme: dark; }
 .vi-map[data-scale="lg"] { --vi-fs-body: 17px; --vi-fs-sm: 15px; --vi-fs-cap: 14px; --vi-lh-body: 26px; --vi-label-scale: 1.15; }
@@ -40,6 +40,10 @@ button.vi-node { cursor: pointer; }
 .vi-node__label { position: relative; text-align: center; color: var(--node-ink); display: flex; flex-direction: column; align-items: center; font-size: calc(var(--vi-nfs, 22px) * var(--vi-label-scale) * var(--vi-ninv, 1)); line-height: 1.15; padding-top: 2px; }
 .vi-node__line { display: block; white-space: nowrap; }
 .vi-node--mini .vi-node__label { --vi-nfs: 15px; }
+.vi-node__cat { display: block; flex: none; }
+.vi-node__glyph { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: none; color: var(--node-ink); pointer-events: none; }
+.vi-node.is-icon-only:not(.is-selected):not(:focus-visible):not(:hover) .vi-node__label { visibility: hidden; }
+.vi-node.is-icon-only:not(.is-selected):not(:focus-visible):not(:hover) .vi-node__glyph { display: block; }
 .vi-node.is-dimmed { opacity: 1; }
 [data-theme^="focus"] .vi-node.is-dimmed { opacity: .4; }
 .vi-map.is-touch .vi-node.is-dimmed { opacity: .6; }
@@ -194,6 +198,7 @@ button.vi-node { cursor: pointer; }
 .vi-map.is-instant .vi-node, .vi-map.is-instant .vi-node__rings { transition: none; }
 .vi-map.is-detail-body .vi-node:not(.is-selected):not(:focus-visible):not(:hover) :is(.vi-node__rings, .vi-node__label), .vi-map.is-detail-speck .vi-node:not(.is-selected):not(:focus-visible):not(:hover) :is(.vi-node__rings, .vi-node__label) { display: none; }
 .vi-map.is-detail-body .vi-node:not(.is-selected):not(:focus-visible):not(:hover) .vi-node__body, .vi-map.is-detail-speck .vi-node:not(.is-selected):not(:focus-visible):not(:hover) .vi-node__body, .vi-map.no-shadows .vi-node__body { filter: none; }
+.vi-map.is-detail-body .vi-node__glyph, .vi-map.is-detail-speck .vi-node__glyph { display: none !important; }
 .vi-iconbtn.is-live { background: var(--info-soft); color: var(--info); box-shadow: inset 0 0 0 1px var(--info); }
 .vi-iconbtn.is-live:hover:not(:disabled) { background: var(--info-soft); color: var(--info); box-shadow: inset 0 0 0 2px var(--info); }
 [data-theme^="contrast"] .vi-iconbtn.is-live { box-shadow: inset 0 0 0 2px var(--info); }
