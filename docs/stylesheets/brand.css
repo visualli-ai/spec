@@ -452,3 +452,6 @@ body { background: var(--canvas); }
 /* Accent swatches beside the accent names: a small idea in the accent's light-theme fill and ring, kept on one line with its name. */
 .vi-accent { white-space: nowrap; }
 .vi-accent-swatch { vertical-align: middle; margin-right: 0.35em; }
+/* The accents grid (docs/spec.md): each cell painted with its theme's canvas, the swatch centred. */
+.md-typeset td.vi-accents__cell { text-align: center; vertical-align: middle; padding: 0.45em 0.4em; }
+.md-typeset td.vi-accents__cell svg { display: block; margin: 0 auto; }
