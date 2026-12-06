@@ -1,6 +1,6 @@
 {
   "name": "visualli-spec-design-system",
-  "version": "0.3.8",
+  "version": "0.3.9",
   "generatedFrom": "visualli.ai/design-system",
   "license": "MIT",
   "tokens": 73,
@@ -8,14 +8,14 @@
   "files": {
     "LICENSE": "cd144bfc4c664b91",
     "NOTICE.md": "bcca09f4761fb367",
-    "README.md": "2459f822ddc27939",
-    "css/base.css": "472ecad39167d741",
-    "css/spec.css": "7423a56d632861cf",
+    "README.md": "941c69fcfe8e3ab2",
+    "css/base.css": "ced6de6528fc45fe",
+    "css/spec.css": "57a1a35e4fdc33ab",
     "fonts/Caveat-Variable.ttf": "635e030f2a6ed255",
     "fonts/fonts.css": "a1b6396db6bb3641",
     "geometry/blob.ts": "81f87be44c5d63dc",
     "geometry/blobShapes.ts": "a7d46761836fb186",
-    "geometry/category.ts": "498e4bf9afda80de",
+    "geometry/category.ts": "e57cd29b60de7c8b",
     "geometry/color.ts": "24838c9ca8d79cc9",
     "geometry/container.ts": "37f701168188dba4",
     "geometry/detail.ts": "9273df8c2a021592",
@@ -24,8 +24,8 @@
     "geometry/interaction.ts": "f8a7f90bd36aea13",
     "geometry/motion.ts": "fd4d3b4155b1b6ef",
     "index.css": "89993ebe1474fca7",
-    "tokens/tokens.css": "195b8ece50a798ce",
-    "tokens/tokens.embed.css": "f9a411a757264ac5",
-    "tokens/tokens.json": "30f38a029391fcbf"
+    "tokens/tokens.css": "8bedb24f35d8e19f",
+    "tokens/tokens.embed.css": "a2057184d0f1f8f6",
+    "tokens/tokens.json": "b008d6a901e5e47c"
   }
 }

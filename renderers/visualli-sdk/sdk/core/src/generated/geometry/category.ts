@@ -1,7 +1,7 @@
 // Generated from visualli.ai design-system/components/src/category.ts — do not edit here.
 /* What kind of thing an idea is: its category. A `.visualli` file's node may carry `data.category`, one of eight
-   category ids, written by a generator (Visualli's AI engine classifies each idea from its title and its map); people
-   never set it by hand — renaming an idea asks the engine again. Every renderer reads it with these rules:
+   category ids saying what kind of thing the idea is. It is optional, and a file is valid with or without it. Every
+   renderer reads it with these rules:
      - Color: an idea's own `data.color` wins; with none, its category's accent (CATEGORIES[id].accent); with neither,
        the sibling round-robin of color.ts (`categoryColor` returns the color to hand to `topicFor`).
      - Icon: a category's icon is drawn in `node-ink` above the label, centered, larger than the text (CATEGORY_ICON;
