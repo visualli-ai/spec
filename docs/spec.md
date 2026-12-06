@@ -195,7 +195,7 @@ interface Node {
 | Attribute | Value | When to use |
 |---|---|---|
 | `Node.data.color` | An **accent** - `teal`, `harbor`, `iris`, `berry`, `coral`, `amber`, `sun` or `stone` (any case) - or any other CSS color (`#b7e7f3`, `red`, `hsl(...)`). Omit it to let renderers vary siblings, or to let the idea's category choose. | Visually distinguish sibling ideas. Prefer accents. |
-| `Node.data.category` | Optional. What kind of thing the idea is: one of `concept`, `place`, `person`, `organization`, `event`, `work`, `process`, `claim`. Any other value is invalid. | A generator that classifies ideas writes it. Ideas without one (an idea a person added, every older file) are drawn as ideas always are. |
+| `Node.data.category` | Optional. What kind of thing the idea is: one of `concept`, `place`, `person`, `organization`, `event`, `work`, `process`, `claim`. Any other value is invalid. | Say what kind of thing an idea is, so readers recognize it at a glance (see *Categories* below). Leave it out when none fits: an idea without one, and every older file, is drawn as ideas always are. |
 
 **Accents or your own colors.** An accent is drawn in the reader's palette and theme: every renderer has a fill and a ring for each accent in Standard, Focus, Color-safe and High contrast, light and dark, so the map stays readable for every eye. Any other color is yours: it's drawn exactly as given, with a slightly darker ring, in every palette - it doesn't change with the reader's settings. With no color, renderers give siblings different accents in turn (by their order in the layer). Generators should write accents; the bindings export them as `ACCENTS` (`from visualli import ACCENTS`, `import { ACCENTS } from '@visualli/bindings'`), read from the design system's color rule.
 
@@ -216,7 +216,7 @@ interface Node {
 
 **Choosing one.** Classify what the idea is in this map: a speech is a `work`, the person who gave it a `person`, the city a `place`. A group that acts together is an `organization`, an era an `event`, a decision a `claim`. When none fits, leave `category` out.
 
-An idea's own `color` always wins over its category's accent, so a generator that classifies ideas should leave `color` out for them. The icons' geometry, accents and spoken names come from the design system (`design-system/geometry/category.ts`); the bindings export the categories as `CATEGORIES` (`from visualli import CATEGORIES`, `import { CATEGORIES } from '@visualli/bindings'`).
+An idea's own `color` always wins over its category's accent, so leave `color` out of a categorized idea to show its accent. The icons' geometry, accents and spoken names come from the design system (`design-system/geometry/category.ts`); the bindings export the categories as `CATEGORIES` (`from visualli import CATEGORIES`, `import { CATEGORIES } from '@visualli/bindings'`).
 
 ---
 

@@ -5,7 +5,7 @@
 **Conforms to design system 0.3.8** (the sync that brings idea categories, `geometry/category.ts`, #85).
 
 ### Added
-- **Idea categories: `data.category`.** A node may now say what kind of thing it is: one of `concept`, `place`, `person`, `organization`, `event`, `work`, `process`, `claim`. It is optional (an idea a person added, and every older file, has none) and any other value is invalid (`visualli.schema.json`). Written by a generator that classifies ideas, never asked of people.
+- **Idea categories: `data.category`.** A node may now say what kind of thing it is: one of `concept`, `place`, `person`, `organization`, `event`, `work`, `process`, `claim`. It is optional (every older file has none) and any other value is invalid (`visualli.schema.json`). How a file's categories are chosen is up to whoever writes it.
   - **Drawn as the design system draws it** (`geometry/category.ts`, verbatim): the category's icon in `node-ink` above the label, 1.5x the text, the idea sized to hold the row (`ideaSize` / `labelLayout` `headEm`); zoomed out until the label would be under 9px on screen, the icon alone, centred (`labelDetail`), unless the idea is hovered, selected or focused.
   - **Color**: an idea's own `color` still wins; with none, its category's accent (concept sun, place teal, person coral, organization harbor, event berry, work amber, process stone, claim iris); with neither, sibling order as before. The canvas, the immersion color and the depth trail follow it (`ideaColor(color, siblingIndex, category)`).
   - **Accessible name** leads with the category: "Person: Mahatma Gandhi".

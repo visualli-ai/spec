@@ -80,7 +80,7 @@ export interface Node {
      */
     color?: string;
     /**
-     * What kind of thing the idea is. Optional: an idea without one (for example one a person added) is drawn as ideas always are. Written by a generator that classifies ideas, never asked of people. Renderers draw the category's icon above the label and, when the idea has no `color`, give it the category's accent: concept sun, place teal, person coral, organization harbor, event berry, work amber, process stone, claim iris. An idea's own `color` always wins. Its accessible name leads with the category ("Person: Mahatma Gandhi"). The categories are exported by the bindings (CATEGORIES).
+     * What kind of thing the idea is. Optional: an idea without one is drawn as ideas always are. Renderers draw the category's icon above the label and, when the idea has no `color`, give it the category's accent: concept sun, place teal, person coral, organization harbor, event berry, work amber, process stone, claim iris. An idea's own `color` always wins. Its accessible name leads with the category ("Person: Neil Armstrong"). The categories are exported by the bindings (CATEGORIES).
      */
     category?: "concept" | "place" | "person" | "organization" | "event" | "work" | "process" | "claim";
   };
