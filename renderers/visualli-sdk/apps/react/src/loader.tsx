@@ -60,13 +60,16 @@ if (rootElement) {
 function SmallEmbed({ el }: { el: HTMLElement }) {
   const theme = useReaderTheme();
   const comfort = new Set((el.dataset.comfort ?? '').split(',').map((s) => s.trim()).filter(Boolean));
+  // layerPath is controlled: the map is kept on it. Follow the reader, so stepping in or out sticks.
+  const [layerPath, setLayerPath] = useState(() => (el.dataset.layerPath ? el.dataset.layerPath.split(',') : undefined));
   return (
     <VisualliRenderer
       visualliFile={el.dataset.source || undefined}
       useWorker={true}
       theme={theme}
       comfort={{ readableType: comfort.has('readable-type'), largerText: comfort.has('larger-text'), reducedMotion: comfort.has('reduced-motion') }}
-      layerPath={el.dataset.layerPath ? el.dataset.layerPath.split(',') : undefined}
+      layerPath={layerPath}
+      onLayerPathChange={(path) => setLayerPath(path)}
       fontBaseUrl={fontBaseUrl}
       showControls={false}
       gestures="cooperative"

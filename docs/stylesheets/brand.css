@@ -459,3 +459,5 @@ body { background: var(--canvas); }
 .md-typeset .vi-comfort table td { vertical-align: top; }
 .md-typeset .vi-comfort table td:nth-child(3) { width: 55%; min-width: 280px; }
 .vi-comfort__map { border: 1px solid var(--md-default-fg-color--lightest); border-radius: 8px; overflow: hidden; }
+/* Key entities (docs/concepts.md): a small impression of each, drawn with the design system's shapes. */
+.vi-entity { display: block; max-width: none; }
