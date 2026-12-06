@@ -455,11 +455,7 @@ body { background: var(--canvas); }
 /* The accents grid (docs/spec.md): each cell painted with its theme's canvas, the swatch centred. */
 .md-typeset td.vi-accents__cell { text-align: center; vertical-align: middle; padding: 0.45em 0.4em; }
 .md-typeset td.vi-accents__cell svg { display: block; margin: 0 auto; }
-/* Comfort settings (docs/concepts.md): each example map without the setting and with it, side by side. */
+/* Comfort settings (docs/concepts.md): each setting's live example, with the setting on. */
 .md-typeset .vi-comfort table td { vertical-align: top; }
-.md-typeset .vi-comfort table td:nth-child(2) { min-width: 14em; }
-.md-typeset .vi-comfort table td:nth-child(3) { width: 55%; }
-.vi-comfort__pair { display: flex; gap: 0.6em; }
-.md-typeset .vi-comfort__map { flex: 1 1 0; min-width: 160px; margin: 0; }
-.md-typeset .vi-comfort__map figcaption { margin: 0.3em 0 0; font-size: 0.85em; opacity: 0.75; text-align: center; }
-.vi-comfort__map .vi-embed { border: 1px solid var(--md-default-fg-color--lightest); border-radius: 8px; }
+.md-typeset .vi-comfort table td:nth-child(3) { width: 55%; min-width: 280px; }
+.vi-comfort__map { border: 1px solid var(--md-default-fg-color--lightest); border-radius: 8px; overflow: hidden; }

@@ -125,15 +125,15 @@ Each accent, drawn as an idea on each theme's canvas:
 
 ### Comfort settings
 
-Three settings that work with any palette, and with each other. Each example shows the example map without the setting and with it.
+Three settings that work with any palette, and with each other. Each example is the example map with the setting on.
 
 <div class="vi-comfort" markdown="0">
 <table>
-<thead><tr><th>Setting</th><th>What it does</th><th>Example</th></tr></thead>
+<thead><tr><th>Setting</th><th>What it does</th><th>With it on</th></tr></thead>
 <tbody>
-<tr><td><strong>Reduced motion</strong></td><td>Nothing moves: layers fade in at once, stepping in or out cross-fades, ideas don't lift on hover. Follows the device's setting by default.<br>For readers who find motion distracting or dizzying.<br><em>Click Apollo 11 in each to compare.</em></td><td><div class="vi-comfort__pair"><figure class="vi-comfort__map"><div class="vi-embed" data-source="assets/example.visualli" data-height="230"></div><figcaption>Off</figcaption></figure><figure class="vi-comfort__map"><div class="vi-embed" data-source="assets/example.visualli" data-height="230" data-comfort="reduced-motion"></div><figcaption>On</figcaption></figure></div></td></tr>
-<tr><td><strong>Readable type</strong></td><td>Handwritten letters become Atkinson Hyperlegible, made by the Braille Institute so look-alikes (I, l, 1; O, 0) stay distinct.<br>For low vision, or anyone who finds handwriting hard to read.</td><td><div class="vi-comfort__pair"><figure class="vi-comfort__map"><div class="vi-embed" data-source="assets/example.visualli" data-height="230"></div><figcaption>Off</figcaption></figure><figure class="vi-comfort__map"><div class="vi-embed" data-source="assets/example.visualli" data-height="230" data-comfort="readable-type"></div><figcaption>On</figcaption></figure></div></td></tr>
-<tr><td><strong>Larger text</strong></td><td>All text 15% larger; ideas grow to fit, so nothing is cut off.<br>For anyone who needs bigger text, or reads on a small screen.</td><td><div class="vi-comfort__pair"><figure class="vi-comfort__map"><div class="vi-embed" data-source="assets/example.visualli" data-height="230"></div><figcaption>Off</figcaption></figure><figure class="vi-comfort__map"><div class="vi-embed" data-source="assets/example.visualli" data-height="230" data-comfort="larger-text"></div><figcaption>On</figcaption></figure></div></td></tr>
+<tr><td><strong>Reduced motion</strong></td><td>Nothing moves: layers fade in at once, stepping in or out cross-fades, ideas don't lift on hover. Follows the device's setting by default.<br>For readers who find motion distracting or dizzying.<br><em>Click Apollo Guidance Computer to see it.</em></td><td><div class="vi-embed vi-comfort__map" data-source="assets/example.visualli" data-layer-path="52e2777a-8805-403e-b9be-11ea69108215,7b738869-dd2e-48a2-bc67-142fee30bab0,35e302f1-9bab-4e13-8347-6b330d475209,9e74d873-c8a1-41e6-8f43-3363ec5bad6e" data-height="280" data-comfort="reduced-motion"></div></td></tr>
+<tr><td><strong>Readable type</strong></td><td>Handwritten letters become Atkinson Hyperlegible, made by the Braille Institute so look-alikes (I, l, 1; O, 0) stay distinct.<br>For low vision, or anyone who finds handwriting hard to read.</td><td><div class="vi-embed vi-comfort__map" data-source="assets/example.visualli" data-layer-path="52e2777a-8805-403e-b9be-11ea69108215,7b738869-dd2e-48a2-bc67-142fee30bab0,35e302f1-9bab-4e13-8347-6b330d475209,9e74d873-c8a1-41e6-8f43-3363ec5bad6e" data-height="280" data-comfort="readable-type"></div></td></tr>
+<tr><td><strong>Larger text</strong></td><td>All text 15% larger; ideas grow to fit, so nothing is cut off.<br>For anyone who needs bigger text, or reads on a small screen.</td><td><div class="vi-embed vi-comfort__map" data-source="assets/example.visualli" data-layer-path="52e2777a-8805-403e-b9be-11ea69108215,7b738869-dd2e-48a2-bc67-142fee30bab0,35e302f1-9bab-4e13-8347-6b330d475209,9e74d873-c8a1-41e6-8f43-3363ec5bad6e" data-height="280" data-comfort="larger-text"></div></td></tr>
 </tbody>
 </table>
 </div>
