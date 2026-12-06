@@ -12,6 +12,8 @@
   - A missing or unknown category is no category: the idea looks exactly as before.
 - **`@visualli/core` exports** `CATEGORY_ORDER`, `CATEGORIES`, `CATEGORY_ICONS`, `CATEGORY_ICON`, `CATEGORY_HEAD_EM`, `categoryFrom`, `categoryColor`, `categoryHead`, `categoryName`, `labelDetail` and their types; `FlatNode.category`; `ideaColor` takes the category as an optional third argument.
 - **`editingTitleNodeId`** (VisualliCanvas, VisualliRenderer): the idea whose title the host is editing. The canvas doesn't draw that idea's label, text or icon, so it never shows twice; the host's field shows the category's icon above it, muted (`CATEGORY_ICON.editingOpacity`), and sizes the idea with `categoryHead`.
+- **The example map is now Apollo 11** (`examples/example.visualli`, shown on the docs home page): 43 ideas, five levels deep, every idea with a category and all eight used, with connectors and groups on every layer below the top. It replaces The Water Cycle. The smoke tests follow it.
+- **Docs**: *Categories* in the specification says what each category stands for and the question it answers, why these eight, and how to choose one.
 - **Bindings**: `data.category` in the TypeScript and Python models, and `CATEGORIES` / `categoryOf` (`category_of`) read from the design system. `make generate` fails if the schema's list and the design system's ever differ.
 
 ## 0.2.21 — 2026-12-05

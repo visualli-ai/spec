@@ -199,18 +199,22 @@ interface Node {
 
 **Accents or your own colors.** An accent is drawn in the reader's palette and theme: every renderer has a fill and a ring for each accent in Standard, Focus, Color-safe and High contrast, light and dark, so the map stays readable for every eye. Any other color is yours: it's drawn exactly as given, with a slightly darker ring, in every palette - it doesn't change with the reader's settings. With no color, renderers give siblings different accents in turn (by their order in the layer). Generators should write accents; the bindings export them as `ACCENTS` (`from visualli import ACCENTS`, `import { ACCENTS } from '@visualli/bindings'`), read from the design system's color rule.
 
-**Categories.** An idea with a `category` gets that category's icon, drawn above its label in the label's ink (and alone, centred, when the map is zoomed out so far that the label would be too small to read), and an accessible name that leads with the category ("Person: Mahatma Gandhi"). When it has no `color` of its own it takes its category's accent, so ideas of one kind look alike across maps:
+**Categories.** `category` says what kind of thing an idea is, so a reader knows it before reading its title, and every person, place or event looks alike in every map. An idea with a category is drawn with that category's icon above its label (the icon alone, centred, when the map is zoomed out too far to read the label), takes the category's accent when it has no `color` of its own, and is announced with the category first ("Person: Neil Armstrong").
 
-| Category | Accent | Icon |
-|---|---|---|
-| `concept` | sun | puzzle |
-| `place` | teal | map pin |
-| `person` | coral | user |
-| `organization` | harbor | building |
-| `event` | berry | flag |
-| `work` | amber | box |
-| `process` | stone | route |
-| `claim` | iris | scale |
+| Category | Stands for | Answers | In the example map | Accent | Icon |
+|---|---|---|---|---|---|
+| `concept` | Concepts & systems | What is it? | Lunar geology | sun | puzzle |
+| `place` | Places & geography | Where? | Sea of Tranquility | teal | map pin |
+| `person` | People & roles | Who? | Neil Armstrong | coral | user |
+| `organization` | Organizations & groups | Who, together? | NASA, the crew | harbor | building |
+| `event` | Events & eras | When? What happened? | The landing, the Space Race | berry | flag |
+| `work` | Objects, works & tech | What was made? | Saturn V, Kennedy's speech | amber | box |
+| `process` | Processes & methods | How does it work? | Lunar orbit rendezvous | stone | route |
+| `claim` | Claims & decisions | What is asserted? | The Moon is drifting away | iris | scale |
+
+**Why these eight.** Between them they answer the questions every explanation is built from: who, where, when, what was made, what it is, how it works and what is claimed. That is the split information architecture has long used to organize knowledge, from the facets of library classification to the people, places, events, things and propositions of museum catalogues and the types the web uses to describe things. Eight are few enough to tell apart at a glance, one accent and one icon each, and broad enough that almost any idea in any subject fits one.
+
+**Choosing one.** Classify what the idea is in this map: a speech is a `work`, the person who gave it a `person`, the city a `place`. A group that acts together is an `organization`, an era an `event`, a decision a `claim`. When none fits, leave `category` out.
 
 An idea's own `color` always wins over its category's accent, so a generator that classifies ideas should leave `color` out for them. The icons' geometry, accents and spoken names come from the design system (`design-system/geometry/category.ts`); the bindings export the categories as `CATEGORIES` (`from visualli import CATEGORIES`, `import { CATEGORIES } from '@visualli/bindings'`).
 

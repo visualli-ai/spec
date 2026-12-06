@@ -60,7 +60,7 @@ try {
   const rootBtn = page.locator('.vi-sr button[data-node-id]').first();
   check('root idea is mirrored for screen readers', (await page.locator('.vi-sr button[data-node-id]').count()) === 1);
   const label = await rootBtn.getAttribute('aria-label');
-  check('mirror exposes label, depth and "has more inside"', /The Water Cycle\. Depth 1\. Has more inside/.test(label ?? ''), label ?? '');
+  check('mirror exposes label, depth and "has more inside"', /Event: Apollo 11\. Depth 1\. Has more inside/.test(label ?? ''), label ?? '');
   await page.keyboard.press('Tab'); // first focusable: the mirrored idea
   check('Tab reaches the idea', await page.evaluate(() => document.activeElement?.getAttribute('data-node-id') !== null));
 
@@ -73,26 +73,26 @@ try {
   // and tooltip); each next entry is the idea stepped into — its title, its dot in that idea's own colour.
   const trail = await page.locator('.vi-trail li').allTextContents();
   const home = page.locator('.vi-trail li:first-child button');
-  check('depth trail shows the path', trail.length === 2 && trail[0].trim() === '' && /The Water Cycle/.test(trail[1]), trail.join(' › '));
-  check('the map entry is the home glyph, named by the map title', await home.getAttribute('aria-label') === 'The Water Cycle' && await home.getAttribute('title') === 'The Water Cycle' && (await home.locator('svg').count()) === 2);
+  check('depth trail shows the path', trail.length === 2 && trail[0].trim() === '' && /Apollo 11/.test(trail[1]), trail.join(' › '));
+  check('the map entry is the home glyph, named by the map title', await home.getAttribute('aria-label') === 'Apollo 11' && await home.getAttribute('title') === 'Apollo 11' && (await home.locator('svg').count()) === 2);
   const dots = await page.$$eval('.vi-trail li > button > svg > path', (ps) => ps.map((p) => p.getAttribute('fill')));
-  // The example has no colours: each idea takes the topics in sibling order (the design system's topicFor); the
-  // root is the first idea of its layer, so teal.
-  check('trail dots: the map in stone, then the clicked idea in its own colour', dots[0] === 'var(--topic-stone)' && dots[1] === 'var(--topic-teal)', dots.join(', '));
+  // The example's ideas have categories and no colours of their own: each takes its category's accent. The root,
+  // Apollo 11, is an event, so berry.
+  check('trail dots: the map in stone, then the clicked idea in its own colour', dots[0] === 'var(--topic-stone)' && dots[1] === 'var(--topic-berry)', dots.join(', '));
   check('mirror lists the new layer', (await page.locator('.vi-sr button[data-node-id]').count()) >= 5);
 
   // ── peek on hover, with Step inside ──
-  await hover('Evaporation');
-  check('hover opens the peek card', /Evaporation/.test(await page.textContent('.vi-peek .vi-fact__title') ?? ''));
+  await hover('The Space Race');
+  check('hover opens the peek card', /The Space Race/.test(await page.textContent('.vi-peek .vi-fact__title') ?? ''));
   check('peek has Step inside for ideas with a layer', (await page.locator('.vi-peek .vi-fact__step').count()) === 1);
-  // Evaporation has no colour in the file and is the first idea of its layer: the first topic in sibling order, teal.
-  check('peek takes the idea\'s own colour', /--vi-fact-fill:\s*var\(--topic-teal\)/.test(await page.getAttribute('.vi-peek', 'style') ?? ''), await page.getAttribute('.vi-peek', 'style') ?? '');
+  // The Space Race has no colour in the file and is an event: its category's accent, berry.
+  check('peek takes the idea\'s own colour', /--vi-fact-fill:\s*var\(--topic-berry\)/.test(await page.getAttribute('.vi-peek', 'style') ?? ''), await page.getAttribute('.vi-peek', 'style') ?? '');
 
   // ── the peek renders Markdown: bullets and bold, and plain text as before ──
-  await page.evaluate(() => window.__bench.setDescription('Evaporation', '- **Sun** heats oceans, lakes and rivers\n- Liquid water turns to **vapour**\n- Vapour **rises** into the atmosphere'));
+  await page.evaluate(() => window.__bench.setDescription('The Space Race', '- **Sputnik** started it in 1957\n- **Gagarin** flew first in 1961\n- **Apollo 11** landed in 1969'));
   await page.mouse.move(5, 5);
   await sleep(200);
-  await hover('Evaporation');
+  await hover('The Space Race');
   check('a Markdown description shows as a list in the peek', (await page.locator('.vi-peek .vi-fact__body ul > li').count()) === 3);
   check('…with its bold words in <strong>', (await page.locator('.vi-peek .vi-fact__body li > strong').count()) === 3);
   check('…and no literal markers', !/\*\*|^- /m.test(await page.innerText('.vi-peek .vi-fact__body')));
@@ -100,12 +100,12 @@ try {
   await sleep(200);
 
   // ── step inside via the peek button, find a term ──
-  await hover('Condensation');
+  await hover('The journey');
   await layerChange();
   await page.click('.vi-peek .vi-fact__step');
   await awaitLayer();
   check('Step inside navigates', (await page.locator('.vi-trail li').count()) === 3);
-  await hover('Cloud Formation');
+  await hover('Landing');
   await page.waitForSelector('.vi-peek .vi-term', { timeout: 3000 });
   // Terms follow the design system's TERM rules (geometry/interaction.ts).
   const cards = () => page.locator('.vi-anchor-card').count();
@@ -129,7 +129,7 @@ try {
   check('…without stepping out of the layer', (await page.locator('.vi-trail li').count()) === 3);
   await page.hover('.vi-peek .vi-term');
   await page.click('.vi-peek .vi-term');
-  check('clicking a term opens its definition card', /Water Vapor/i.test(await page.textContent('.vi-anchor-card') ?? ''));
+  check('clicking a term opens its definition card', /Sea of Tranquility/i.test(await page.textContent('.vi-anchor-card') ?? ''));
   check('term card shows the definition', (await page.textContent('.vi-anchor-card__desc'))?.length > 20);
 
   // ── controls ──
@@ -190,7 +190,7 @@ try {
   check('Escape steps back out', (await page.locator('.vi-trail li').count()) === 1);
   await layerChange();
   await page.locator('.vi-sr button[data-node-id]').first().focus();
-  await page.keyboard.press('Enter'); // back into The Water Cycle
+  await page.keyboard.press('Enter'); // back into Apollo 11
   await awaitLayer();
   await layerChange();
   await page.mouse.click(30, 400);

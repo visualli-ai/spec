@@ -55,12 +55,12 @@ try {
     check('phone: map is in touch mode', await page.evaluate(() => document.querySelector('.vi-map').classList.contains('is-touch')));
     check('phone: compact layout class', await page.evaluate(() => document.querySelector('.vi-map').classList.contains('is-compact')));
     // root has a child layer: tap opens the sheet (it used to navigate straight away / flash)
-    let p = await pos(page, 'The Water Cycle');
+    let p = await pos(page, 'Apollo 11');
     await tap(page, p.x, p.y);
     await page.waitForSelector('.vi-fact--sheet', { timeout: 3000 });
     await page.waitForTimeout(2500);
     check('phone: tapping an idea opens a bottom sheet that stays open', (await page.locator('.vi-fact--sheet').count()) === 1);
-    check('phone: sheet shows the idea title', /The Water Cycle/.test(await page.textContent('.vi-fact--sheet .vi-fact__title') ?? ''));
+    check('phone: sheet shows the idea title', /Apollo 11/.test(await page.textContent('.vi-fact--sheet .vi-fact__title') ?? ''));
     check('phone: sheet is at the bottom edge', await page.evaluate(() => { const r = document.querySelector('.vi-fact--sheet').getBoundingClientRect(); return Math.abs(r.bottom - innerHeight) < 2; }));
     check('phone: no floating peek in touch mode', (await page.locator('.vi-map__fact').count()) === 0);
     check('phone: controls clear of the sheet', await page.evaluate(() => { const s = document.querySelector('.vi-fact--sheet').getBoundingClientRect(), c = document.querySelector('.vi-ctrls').getBoundingClientRect(); return c.bottom <= s.top + 1; }));
@@ -69,29 +69,29 @@ try {
     await page.tap('.vi-fact--sheet .vi-fact__step');
     await awaitLayer(page);
     check('phone: Step inside navigates and closes the sheet', (await page.locator('.vi-trail li').count()) === 2 && (await page.locator('.vi-fact--sheet').count()) === 0);
-    // a leaf with a term: Cloud Formation lives two layers down
-    p = await pos(page, 'Condensation');
+    // a leaf with a term: Splashdown lives two layers down
+    p = await pos(page, 'The journey');
     await tap(page, p.x, p.y);
     await page.waitForSelector('.vi-fact--sheet .vi-fact__step');
     await page.waitForTimeout(600);
     // tapping the same idea again steps inside (the map may have scrolled to keep it above the sheet)
-    p = await pos(page, 'Condensation');
+    p = await pos(page, 'The journey');
     await layerChange(page);
     await tap(page, p.x, p.y);
     await awaitLayer(page);
     check('phone: tapping the same idea again steps inside', (await page.locator('.vi-trail li').count()) === 3 && (await page.locator('.vi-fact--sheet').count()) === 0);
-    p = await pos(page, 'Cloud Formation');
+    p = await pos(page, 'Splashdown');
     await tap(page, p.x, p.y);
     await page.waitForSelector('.vi-fact--sheet', { timeout: 3000 });
     await page.waitForTimeout(2500);
-    check('phone: tapping a leaf idea keeps its sheet open', /Cloud Formation/.test(await page.textContent('.vi-fact--sheet .vi-fact__title') ?? ''));
+    check('phone: tapping a leaf idea keeps its sheet open', /Splashdown/.test(await page.textContent('.vi-fact--sheet .vi-fact__title') ?? ''));
     check('phone: leaf sheet has no Step inside', (await page.locator('.vi-fact--sheet .vi-fact__step').count()) === 0);
-    check('phone: the tapped idea stays visible above the sheet', await page.evaluate(() => { const n = window.__bench.nodeScreen('Cloud Formation'), s = document.querySelector('.vi-fact--sheet').getBoundingClientRect(); return n.y < s.top; }));
+    check('phone: the tapped idea stays visible above the sheet', await page.evaluate(() => { const n = window.__bench.nodeScreen('Splashdown'), s = document.querySelector('.vi-fact--sheet').getBoundingClientRect(); return n.y < s.top; }));
     // term inside the sheet
     await page.tap('.vi-fact--sheet .vi-term');
     await page.waitForSelector('.vi-anchor-card.is-in-sheet', { timeout: 2000 });
     await page.waitForTimeout(1500);
-    check('phone: term definition shows inside the sheet and stays', /Water Vapor/i.test(await page.textContent('.vi-anchor-card.is-in-sheet') ?? ''));
+    check('phone: term definition shows inside the sheet and stays', /command module/i.test(await page.textContent('.vi-anchor-card.is-in-sheet') ?? ''));
     await page.tap('.vi-fact--sheet .vi-fact__back');
     check('phone: Back returns to the idea', (await page.locator('.vi-fact--sheet .vi-anchor-card').count()) === 0 && (await page.locator('.vi-fact--sheet .vi-fact__title').count()) === 1);
     // expand / collapse via the grip
@@ -105,7 +105,7 @@ try {
     await page.waitForTimeout(500);
     check('phone: tapping empty canvas closes the sheet', (await page.locator('.vi-fact--sheet').count()) === 0);
     // close button
-    p = await pos(page, 'Dew & Frost');
+    p = await pos(page, 'Launch');
     await tap(page, p.x, p.y);
     await page.waitForSelector('.vi-fact--sheet');
     await page.tap('.vi-fact--sheet .vi-fact__close');
@@ -114,7 +114,7 @@ try {
     // Go back a layer by double-tapping the empty canvas (VI-040, the design system's BACK).
     const trailLen = () => page.locator('.vi-trail li').count();
     const d0 = await trailLen();
-    p = await pos(page, 'Dew & Frost');
+    p = await pos(page, 'Launch');
     await tap(page, p.x, p.y);
     await page.waitForSelector('.vi-fact--sheet');
     await tap(page, 20, 300); await tap(page, 20, 300);
@@ -131,7 +131,7 @@ try {
   {
     // backGestures={false} (a host's edit mode): a double-tap on the empty canvas doesn't go back.
     const { ctx, page } = await open({ width: 390, height: 844 }, { touch: true }, 'example&backGestures=off');
-    const hub = await pos(page, 'The Water Cycle');
+    const hub = await pos(page, 'Apollo 11');
     await tap(page, hub.x, hub.y);
     await page.waitForSelector('.vi-fact--sheet', { timeout: 3000 });
     await layerChange(page);
@@ -147,7 +147,7 @@ try {
   {
     const { ctx, page } = await open({ width: 820, height: 1180 }, { touch: true });
     check('tablet: touch mode, not compact', await page.evaluate(() => { const c = document.querySelector('.vi-map').classList; return c.contains('is-touch') && !c.contains('is-compact'); }));
-    const p = await pos(page, 'The Water Cycle');
+    const p = await pos(page, 'Apollo 11');
     await tap(page, p.x, p.y);
     await page.waitForSelector('.vi-fact--sheet', { timeout: 3000 });
     await page.waitForTimeout(1500);
@@ -158,7 +158,7 @@ try {
   {
     const { ctx, page } = await open({ width: 1280, height: 800 }, { touch: false });
     check('desktop: pointer mode', await page.evaluate(() => { const c = document.querySelector('.vi-map').classList; return !c.contains('is-touch') && !c.contains('is-compact'); }));
-    const p = await pos(page, 'The Water Cycle');
+    const p = await pos(page, 'Apollo 11');
     await page.mouse.move(p.x - 20, p.y - 20); await page.waitForTimeout(80); await page.mouse.move(p.x, p.y);
     await page.waitForSelector('.vi-peek', { timeout: 3000 });
     check('desktop: hover shows the floating peek, not a sheet', (await page.locator('.vi-map__fact .vi-peek').count()) === 1 && (await page.locator('.vi-fact--sheet').count()) === 0);
