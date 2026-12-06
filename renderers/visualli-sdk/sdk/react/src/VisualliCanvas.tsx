@@ -608,7 +608,7 @@ function VisualliCanvasBody(props: VisualliCanvasProps) {
     viewportApi.getState().setFit(zoomLevel, centerX, centerY);
     setCenter(centerX, centerY);
     setZoom(zoomLevel);
-  }, [flatNodes, fitContainers, setCenter, setZoom]);
+  }, [flatNodes, fitContainers, setCenter, setZoom, fitLayer, viewportApi]);
 
   // Keep ref in sync after every render so async callbacks always use latest closure
   fitToScreenRef.current = fitToScreen;
@@ -718,7 +718,7 @@ function VisualliCanvasBody(props: VisualliCanvasProps) {
 
     diveInto(node, childLayerId, childNodes);
     return true;
-  }, [doc, currentLayerId, nodes, isAnimating, diveInto, sizing, flatNodes, fitContainers]);
+  }, [doc, currentLayerId, nodes, isAnimating, diveInto, sizing, flatNodes, fitContainers, fitLayer]);
 
   /** Back out to the trail entry at `targetIndex`. Returns whether it started. */
   const handleNavigateBack = useCallback((targetIndex: number, via: LayerVia = 'trail'): boolean => {
@@ -877,7 +877,7 @@ function VisualliCanvasBody(props: VisualliCanvasProps) {
   const sheetHeight = Math.min(SHEET.maxHeight, Math.round((viewport.canvasHeight || canvasSizeRef.current.height || 600) * SHEET.heightRatio));
 
   /** Open the bottom sheet for an idea, scrolling the map so the idea stays visible above it. */
-  const openSheet = (node: FlatNode) => {
+  const openSheet = useCallback((node: FlatNode) => {
     setPinnedId(node.id);
     setSheetExpanded(false);
     setHoveredNode(null);
@@ -887,7 +887,7 @@ function VisualliCanvasBody(props: VisualliCanvasProps) {
     const screenY = (node.y - vp.centerY) * vp.zoomLevel + ch / 2;
     const reach = nodeRadii(node).ry * vp.zoomLevel;
     if (screenY + reach > ch - sh - 12 || screenY - reach < 0) vp.setCenter(vp.centerX, node.y + sh / (2 * vp.zoomLevel));
-  };
+  }, [viewportApi]);
   // Close the sheet when the layer changes.
   useEffect(() => { setPinnedId(null); }, [currentLayerId]);
 
@@ -1237,7 +1237,7 @@ function VisualliCanvasBody(props: VisualliCanvasProps) {
     else if (touchModeRef.current && (node.description || childLayer)) openSheet(node);
     else if (childLayer) handleNavigate(node.id);
     onNodeClick?.(node);
-  }, [doc, currentLayerId, handleNavigate, onNodeClick]);
+  }, [doc, currentLayerId, handleNavigate, onNodeClick, openSheet]);
 
   const stepInside = useCallback((nodeId: string) => { setHoveredNode(null); handleNavigate(nodeId); }, [handleNavigate]);
 
