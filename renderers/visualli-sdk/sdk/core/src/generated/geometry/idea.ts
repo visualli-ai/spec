@@ -66,20 +66,23 @@ function wrapVarying(text: string, widthOf: (i: number) => number, measure: (s: 
 }
 
 /** The widest each line of an n-line label may be, inside the shape: the label is centered vertically, lines are
- *  `lineHeight` tall, and line i may reach as far as the shape does at both its top and bottom edge, less labelInset. */
-export function lineWidthsInShape(n: number, lineHeight: number, halfWidthAt: (y: number) => number): number[] {
+ *  `lineHeight` tall, and line i may reach as far as the shape does at both its top and bottom edge, less labelInset.
+ *  `head` (px) is a row drawn above the first line (a category icon): the icon row and the lines are centered together,
+ *  so the lines sit `head / 2` lower. */
+export function lineWidthsInShape(n: number, lineHeight: number, halfWidthAt: (y: number) => number, head = 0): number[] {
   return Array.from({ length: n }, (_, i) => {
-    const top = (i - n / 2) * lineHeight, bottom = top + lineHeight;
+    const top = (i - n / 2) * lineHeight + head / 2, bottom = top + lineHeight;
     return Math.max(0, 2 * Math.min(halfWidthAt(top), halfWidthAt(bottom)) - IDEA.labelInset);
   });
 }
 
 /** Word wrap inside a shape: lines take the width the shape has at their height (lineWidthsInShape). The line count
- *  and the lines' heights depend on each other, so it settles in a few passes. */
-export function wrapInShape(text: string, lineHeight: number, halfWidthAt: (y: number) => number, measure: (s: string) => number): string[] {
+ *  and the lines' heights depend on each other, so it settles in a few passes. `head` (px): a row above the first line
+ *  (lineWidthsInShape). */
+export function wrapInShape(text: string, lineHeight: number, halfWidthAt: (y: number) => number, measure: (s: string) => number, head = 0): string[] {
   let n = 1, lines = [text];
   for (let pass = 0; pass < 6; pass++) {
-    const widths = lineWidthsInShape(n, lineHeight, halfWidthAt);
+    const widths = lineWidthsInShape(n, lineHeight, halfWidthAt, head);
     lines = wrapVarying(text, (i) => widths[Math.min(i, n - 1)] ?? 0, measure);
     if (lines.length === n) break;
     n = lines.length;
@@ -88,26 +91,27 @@ export function wrapInShape(text: string, lineHeight: number, halfWidthAt: (y: n
 }
 
 /** Whether `lines` fit the shape: each line no wider than lineWidthsInShape allows (a single word that can't fit counts). */
-function fitsShape(lines: string[], lineHeight: number, halfWidthAt: (y: number) => number, measure: (s: string) => number): boolean {
-  const widths = lineWidthsInShape(lines.length, lineHeight, halfWidthAt);
+function fitsShape(lines: string[], lineHeight: number, halfWidthAt: (y: number) => number, measure: (s: string) => number, head = 0): boolean {
+  const widths = lineWidthsInShape(lines.length, lineHeight, halfWidthAt, head);
   return lines.every((l, i) => measure(l) <= (widths[i] ?? 0) + 0.5);
 }
 
 /** An idea's size for its label: width, half-width / half-height for the blob, and the label's lines. The label is
  *  measured at its largest drawn size — its type size × `labelScale` (Comfort: larger text) × LABEL_GROWTH.idea (zoomed
  *  out) — so it fits at every zoom and the idea never changes size while zooming. `measure(text, px)` returns the
- *  text's width in px in the label's face at `px`. */
-export function ideaSize(kind: IdeaKind, label: string, measure: (text: string, px: number) => number, labelScale = 1, profile: ShapeProfile = ELLIPSE) {
-  const px = IDEA.labelSize[kind] * labelScale * LABEL_GROWTH.idea, lh = px * IDEA.labelLineHeight;
+ *  text's width in px in the label's face at `px`. `headEm` (in em of the label) is a row above the first line for a
+ *  category icon (category.ts `categoryHead`): the idea grows to hold the icon and its label, centered together. */
+export function ideaSize(kind: IdeaKind, label: string, measure: (text: string, px: number) => number, labelScale = 1, profile: ShapeProfile = ELLIPSE, headEm = 0) {
+  const px = IDEA.labelSize[kind] * labelScale * LABEL_GROWTH.idea, lh = px * IDEA.labelLineHeight, head = px * headEm;
   const m = wordsMeasure((t: string) => measure(t, px));
   // For a width: the base height, the label wrapped in the shape, then taller if the label needs the height.
   const at = (width: number, minRy = 0) => {
     const rx = width / 2;
     let ry = Math.max(IDEA.minRy, rx * IDEA.aspect, minRy);
-    let lines = wrapInShape(label, lh, profile(rx, ry), m);
-    const needRy = (lines.length * lh) / 2 / IDEA.labelFillHeight;
-    if (needRy > ry) { ry = needRy; lines = wrapInShape(label, lh, profile(rx, ry), m); }
-    return { rx, ry, lines, fits: lines.length <= IDEA.labelLines && fitsShape(lines, lh, profile(rx, ry), m) };
+    let lines = wrapInShape(label, lh, profile(rx, ry), m, head);
+    const needRy = (lines.length * lh + head) / 2 / IDEA.labelFillHeight;
+    if (needRy > ry) { ry = needRy; lines = wrapInShape(label, lh, profile(rx, ry), m, head); }
+    return { rx, ry, lines, fits: lines.length <= IDEA.labelLines && fitsShape(lines, lh, profile(rx, ry), m, head) };
   };
   const base: number = IDEA.baseWidth[kind], max: number = IDEA.maxWidth[kind];
   let width = base, r = at(width);
@@ -118,7 +122,7 @@ export function ideaSize(kind: IdeaKind, label: string, measure: (text: string, 
   while (!r.fits && width < max * 2 && wordTooWide()) { width += IDEA.step; r = at(width); }
   // At its widest: taller, until every line fits the shape (bounded, so a pathological label still ends).
   let tall = r;
-  for (let k = 0; k < 40 && !fitsShape(tall.lines, lh, profile(tall.rx, tall.ry), m); k++) tall = at(width, tall.ry + IDEA.step / 2);
+  for (let k = 0; k < 40 && !fitsShape(tall.lines, lh, profile(tall.rx, tall.ry), m, head); k++) tall = at(width, tall.ry + IDEA.step / 2);
   // A word too long for the widest idea sits on a line near the top or bottom, narrower than the middle one, so
   // widening only until it fits the middle line leaves the idea growing tall and lopsided: for such a word, widen
   // further (up to twice the widest) when that fits the label and is not taller.
@@ -135,14 +139,15 @@ export function ideaSize(kind: IdeaKind, label: string, measure: (text: string, 
  *  idea's shape (wrapInShape with the same profile ideaSize used). Grow first, then wrap: a grown label takes more,
  *  shorter lines and never crosses the outline (the idea itself never resizes with zoom; ideaSize made it big enough
  *  for the largest growth). `px` and `lineHeight` are in map units — draw them inside the map's transform, centered,
- *  one line after another. */
-export function labelLayout(kind: IdeaKind, label: string, size: { rx: number; ry: number }, zoom: number, measure: (text: string, px: number) => number, labelScale = 1, profile: ShapeProfile = ELLIPSE) {
+ *  one line after another. `headEm` as in ideaSize: `head` (map units) is the row above the first line where the category
+ *  icon is drawn; draw the icon row and the lines as one block, centered. */
+export function labelLayout(kind: IdeaKind, label: string, size: { rx: number; ry: number }, zoom: number, measure: (text: string, px: number) => number, labelScale = 1, profile: ShapeProfile = ELLIPSE, headEm = 0) {
   const base = IDEA.labelSize[kind] * labelScale;
   const px = base * labelGrowth(zoom).idea, lineHeight = px * IDEA.labelLineHeight;
   // Lines are wrapped at layoutGrowth (the growth rounded up to a step), so they hold across a zoom range and can be
   // cached; the label is drawn at `px`, never larger than they were wrapped for, so every line still fits.
   const lpx = base * layoutGrowth(zoom), lh = lpx * IDEA.labelLineHeight;
-  return { px, lineHeight, lines: wrapInShape(label, lh, profile(size.rx, size.ry), wordsMeasure((t) => measure(t, lpx))) };
+  return { px, lineHeight, head: px * headEm, lines: wrapInShape(label, lh, profile(size.rx, size.ry), wordsMeasure((t) => measure(t, lpx)), lpx * headEm) };
 }
 
 /** The growth a label's lines are wrapped at: labelGrowth(zoom).idea rounded up to the next LABEL_GROWTH.layoutStep
