@@ -190,9 +190,10 @@ export const GESTURE_HINTS: Readonly<Record<'hover' | 'touch', { peek: HintNote;
 };
 /** narrow: a map this wide or less sets the note smaller (22px), so a phone's widest phrase still fits on one line. above: the gap between the note and
  *  the map's bottom inset (the host's chrome there: a chat dock, a footer), so it always sits just above it. room: how
- *  much the layer's fit keeps free above that inset while the host wants a note at this depth (one line; two on a
- *  narrow map, where the phrases may wrap), so the note never lands on an idea. Kept while the note steps aside for a peek, so the map never jumps. */
-export const HINT = { narrow: 560, above: 16, room: { wide: 64, narrow: 90 } } as const;
+ *  much the layer's fit keeps free above that inset while the host wants a note at this depth: just what the note takes
+ *  (`above` and one 26px line; two 24px lines on a narrow map, where the phrases may wrap), since the layer's frame
+ *  already leaves air under its ideas (FRAME) - so the note never lands on an idea and the map loses no more height. Kept while the note steps aside for a peek, so the map never jumps. */
+export const HINT = { narrow: 560, above: 16, room: { wide: 42, narrow: 64 } } as const;
 /** Which notes the host wants: 'always' (both, everywhere: a shared link), or each one on or off. The host decides when
  *  someone has learned a gesture (for example, after stepping inside a few times); the map only says it. */
 export type HintsShown = 'always' | { top?: boolean; inner?: boolean };

@@ -566,10 +566,10 @@ function VisualliCanvasBody(props: VisualliCanvasProps) {
   touchModeRef.current = touchMode;
 
   // The navigation note at this depth (the design system's gestureHint), and the room the fit keeps for it above the
-  // bottom inset (HINT.room: one line on a wide canvas, two stacked at HINT.narrow or less) when the host chose which
-  // notes show. 'always' (a shared map) keeps no room, as in the design system.
+  // bottom inset (HINT.room: one line on a wide canvas, two at HINT.narrow or less, where the phrases may wrap) whenever
+  // notes show, 'always' as much as { top, inner }: just what the note takes, as in the design system.
   const hintNote = props.hints ? gestureHint(touchMode ? 'touch' : 'hover', Math.max(0, navStack.length - 1), props.hints) : null;
-  const noteRoom = hintNote && typeof props.hints === 'object' ? ((viewport.canvasWidth || 0) <= HINT.narrow ? HINT.room.narrow : HINT.room.wide) : 0;
+  const noteRoom = hintNote ? ((viewport.canvasWidth || 0) <= HINT.narrow ? HINT.room.narrow : HINT.room.wide) : 0;
 
   // The host's insets (plus the note's room), kept in a ref for the fits below; the canvas refits when they change (a
   // panel docked or folded, a note learned) the way it does when it resizes.
@@ -684,15 +684,17 @@ function VisualliCanvasBody(props: VisualliCanvasProps) {
       onLayerChange?.(childLayerId, childLayer);
     },
     onSwapBack: () => {
+      // Worked out here, not in a state updater: React may run an updater twice, and a host counting the reader's steps
+      // through onLayerChange must hear each step out once.
       const targetIndex = navBackTargetRef.current;
-      setNavStack(prev => {
-        const newStack = prev.slice(0, targetIndex + 1);
-        parentViewports.current = parentViewports.current.slice(0, targetIndex);
-        const newLayerId = newStack[newStack.length - 1].layerId;
-        setCurrentLayerId(newLayerId);
-        onLayerChange?.(newLayerId, newStack[newStack.length - 1].layer);
-        return newStack;
-      });
+      const newStack = navStackRef.current.slice(0, targetIndex + 1);
+      const last = newStack[newStack.length - 1];
+      if (!last) return;
+      parentViewports.current = parentViewports.current.slice(0, targetIndex);
+      navStackRef.current = newStack;
+      setNavStack(newStack);
+      setCurrentLayerId(last.layerId);
+      onLayerChange?.(last.layerId, last.layer);
     },
     onComplete: () => {
       setIsTransitioning(false);
