@@ -66,12 +66,12 @@ export { default as KonvaContainerLayer } from './components/KonvaContainerLayer
 export { default as KonvaContainerLabelLayer } from './components/KonvaContainerLabelLayer';
 export { default as NavigationStack }     from './components/NavigationStack';
 export { default as ZoomControls }        from './components/ZoomControls';
-export { PeekCard, TermCard, DepthTrail, splitTerms, paintVars } from './components/Overlays';
+export { PeekCard, TermCard, DepthTrail, GestureHintNote, splitTerms, paintVars } from './components/Overlays';
 export { PeekMarkdown } from './components/PeekMarkdown';
 export type { PeekMarkdownProps } from './components/PeekMarkdown';
 export { A11yLayer } from './components/A11yLayer';
 export type { NavStackEntry }             from './components/NavigationStack';
-export type { PeekCardProps, TrailEntry, DepthTrailProps, IdeaPaint } from './components/Overlays';
+export type { PeekCardProps, TrailEntry, DepthTrailProps, GestureHintNoteProps, IdeaPaint } from './components/Overlays';
 export { ideaMeasure } from './design/measure';
 export type { KonvaNodeProps }            from './components/KonvaNode';
 export type { KonvaEdgeProps }            from './components/KonvaEdge';

@@ -26,8 +26,8 @@ export type { Hull, Box as LabelBox, LabelPlacement, LabelSide, Pt, PillSize } f
 // How terms, the peek, the touch sheet, zoom, fit, the depth trail and going back a layer by gesture behave, and which colour an idea gets: the design
 // system's geometry/interaction.ts and geometry/color.ts, verbatim. (Idea size and label growth, geometry/idea.ts, come
 // through rendering/ideaSize.)
-export { TERM, PEEK, SHEET, VIEW, GESTURE, BACK, FRAME, PEEK_PLACEMENT, TRAIL, pointerModeFor, hoverOpensTerm, pinchZoom, zoomAround, layerBounds, ideaHighlight, fitView, fitViewInset, FIT_ROOM, peekPosition } from './generated/geometry/interaction.js';
-export type { FrameBox, FrameInsets, LayerVia } from './generated/geometry/interaction.js';
+export { TERM, PEEK, SHEET, VIEW, GESTURE, BACK, FRAME, PEEK_PLACEMENT, TRAIL, pointerModeFor, hoverOpensTerm, pinchZoom, zoomAround, layerBounds, ideaHighlight, fitView, fitViewInset, FIT_ROOM, peekPosition, GESTURE_HINTS, HINT, gestureHint } from './generated/geometry/interaction.js';
+export type { FrameBox, FrameInsets, LayerVia, HintNote, HintsShown } from './generated/geometry/interaction.js';
 // Level of detail: what an idea draws at the size it's seen, and when shadows are skipped (geometry/detail.ts, verbatim).
 export { DETAIL, ideaDetail, shadowsShown, labelDetail } from './generated/geometry/detail.js';
 export type { IdeaDetail, LabelDetail } from './generated/geometry/detail.js';

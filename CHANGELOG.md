@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.23 — 2026-12-07
+
+**Conforms to design system 0.3.10** (the sync that brings the navigation note's words and placement, `geometry/interaction.ts`).
+
+### Added
+- **`hints`** (VisualliCanvas): a quiet note on how to move around the map, above the bottom inset, drawn as the design system's `.vi-map__hint--tip` (lightbulb, annotation face). On the top layer it says how to read an idea's summary and step inside; inside a layer, how to step outside, in the words of the reader's input (*hover an idea to read its summary · click it to step inside*, *double-click the canvas to step outside*; the touch words say tap and double-tap). `{ top, inner }` picks which of the two notes show, so a host can stop showing each once the reader has learned it; `'always'` shows both. Left out, there is no note, as before.
+  - **Placement**: `HINT.above` (16px) over the bottom inset; at `HINT.narrow` (560px) or less the two parts stack, centred. With `{ top, inner }`, the fit keeps `HINT.room` free under the ideas (64px wide, 120px narrow) while a note is wanted at that depth, so the note never covers an idea; `'always'` keeps no room, as in the design system.
+  - **Only when idle**: hidden while a peek, the touch sheet, the canvas menu or a change of layer is on screen.
+- **`@visualli/core` exports** `GESTURE_HINTS`, `HINT`, `gestureHint` and the types `HintNote`, `HintsShown` (`geometry/interaction.ts`, verbatim); **`@visualli/react` exports** `GestureHintNote` for hosts that draw their own map.
+
 ## 0.2.22 — 2026-12-06
 
 **Conforms to design system 0.3.8** (the sync that brings idea categories, `geometry/category.ts`, #85).
