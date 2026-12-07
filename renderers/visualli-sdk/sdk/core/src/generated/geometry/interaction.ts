@@ -179,3 +179,29 @@ export function pointerModeFor(pointerType: string): 'hover' | 'touch' | null {
 export function hoverOpensTerm(pointerType: string): boolean {
   return TERM.hoverPointers.includes(pointerType);
 }
+
+/** Canvas notes that teach the gestures (Canvas language › Navigation): lowercase Caveat, low in the map's free area. Each
+ *  note is its phrases and what joins them on one line; on a narrow map (HINT.narrow or less) each phrase takes its own
+ *  line. `peek`: how to read and enter an idea (the top layer); `back`: how to step back out (any deeper layer). */
+export type HintNote = { parts: readonly string[]; sep: string };
+export const GESTURE_HINTS: Readonly<Record<'hover' | 'touch', { peek: HintNote; back: HintNote }>> = {
+  hover: { peek: { parts: ['hover an idea to read its summary', 'click it to step inside'], sep: ' · ' }, back: { parts: ['double-click the canvas', 'to step outside'], sep: ' ' } },
+  touch: { peek: { parts: ['tap an idea to read its summary', 'tap again to step inside'], sep: ' · ' }, back: { parts: ['double-tap the canvas', 'to step outside'], sep: ' ' } },
+};
+/** narrow: a map this wide or less stacks the note (bulb above, one phrase a line). above: the gap between the note and
+ *  the map's bottom inset (the host's chrome there: a chat dock, a footer), so it always sits just above it. room: how
+ *  much the layer's fit keeps free above that inset while the host wants a note at this depth (one line; stacked on a
+ *  narrow map), so the note never lands on an idea. Kept while the note steps aside for a peek, so the map never jumps. */
+export const HINT = { narrow: 560, above: 16, room: { wide: 64, narrow: 120 } } as const;
+/** Which notes the host wants: 'always' (both, everywhere: a shared link), or each one on or off. The host decides when
+ *  someone has learned a gesture (for example, after stepping inside a few times); the map only says it. */
+export type HintsShown = 'always' | { top?: boolean; inner?: boolean };
+
+/** The note to show at this depth (0 = the top layer), or null. Only when the map is idle with nothing open: no peek,
+ *  term, panel or editing; the caller checks that. */
+export function gestureHint(pointer: 'hover' | 'touch', depth: number, shown: HintsShown): HintNote | null {
+  const words = GESTURE_HINTS[pointer];
+  if (shown === 'always') return depth > 0 ? words.back : words.peek;
+  if (depth > 0) return shown.inner ? words.back : null;
+  return shown.top ? words.peek : null;
+}
