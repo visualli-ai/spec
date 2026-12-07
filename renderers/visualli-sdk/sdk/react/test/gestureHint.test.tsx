@@ -30,7 +30,7 @@ describe('GestureHintNote', () => {
     expect(out).toContain('class="vi-map__hint vi-map__hint--tip vi-text-annotation"');
     expect(out).toContain('role="note"');
     expect(out).toContain('hover an idea to read its summary');
-    expect(out).toContain('<span class="vi-map__hint-sep"> · </span>click it to step inside');
+    expect(out).toContain('<span class="vi-map__hint-part">hover an idea to read its summary<span class="vi-map__hint-sep"> ·</span></span> <span class="vi-map__hint-part">click it to step inside</span>');
     expect(out).toContain('vi-icon vi-map__hint-icon');
   });
 

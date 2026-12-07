@@ -6,7 +6,7 @@
 // as the --topic-* custom properties of the active theme; a custom colour is used
 // as given (the design system's colour rule).
 
-import React, { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { Fragment, memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { HINT, SHEET, TERM, TRAIL, VIEW, blobPath, hoverOpensTerm, shapeOfLevel, type FlatNode, type HintNote, type SemanticAnchor } from '@visualli/core';
 import { useViewportStore } from '../stores/stores';
 import { PeekMarkdown } from './PeekMarkdown';
@@ -40,14 +40,19 @@ export interface GestureHintNoteProps {
   width: number;
 }
 
-/** How to move around a map, as a quiet note above the canvas's bottom edge (the design system's `.vi-map__hint--tip`). */
+/** How to move around a map, as a quiet note above the canvas's bottom edge (the design system's `.vi-map__hint--tip`): one
+ *  line beside the bulb when it fits, wrapping only at the space between phrases (each kept whole, a separator
+ *  staying with the phrase before it). */
 export const GestureHintNote = memo(function GestureHintNote({ note, bottom, width }: GestureHintNoteProps) {
   return (
     <p className={`vi-map__hint vi-map__hint--tip vi-text-annotation${width <= HINT.narrow ? ' is-narrow' : ''}`} role="note" style={{ bottom: bottom + HINT.above }}>
       <LightbulbIcon />
       <span className="vi-map__hint-text">
         {note.parts.map((part, i) => (
-          <span key={i} className="vi-map__hint-part">{i > 0 && <span className="vi-map__hint-sep">{note.sep}</span>}{part}</span>
+          <Fragment key={i}>
+            {i > 0 && ' '}
+            <span className="vi-map__hint-part">{part}{i < note.parts.length - 1 && note.sep.trim() && <span className="vi-map__hint-sep">{` ${note.sep.trim()}`}</span>}</span>
+          </Fragment>
         ))}
       </span>
     </p>
