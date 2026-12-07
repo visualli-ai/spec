@@ -37,9 +37,11 @@ import {
   SHEET,
   IMMERSION,
   pointerModeFor,
+  gestureHint,
+  HINT,
 } from '@visualli/core';
 import { DETAIL } from '@visualli/core';
-import type { FitContainer, FitResult, FrameInsets, LayerVia } from '@visualli/core';
+import type { FitContainer, FitResult, FrameInsets, HintsShown, LayerVia } from '@visualli/core';
 
 /** Room (px) kept between the depth trail and the ideas a fit frames. */
 const TRAIL_CLEARANCE = 12;
@@ -56,7 +58,7 @@ import KonvaEdgeLayer       from './components/KonvaEdgeLayer';
 import KonvaContainerLayer  from './components/KonvaContainerLayer';
 import KonvaContainerLabelLayer from './components/KonvaContainerLabelLayer';
 import NavigationStack, { type NavStackEntry } from './components/NavigationStack';
-import { ZoomControls, PeekCard, PeekSheet } from './components/Overlays';
+import { ZoomControls, PeekCard, PeekSheet, GestureHintNote } from './components/Overlays';
 import { A11yLayer } from './components/A11yLayer';
 
 import { getChildLayerForNode, calculateFitView, getConnectionsForLayer, getContainersForLayer } from './utils/layerNavigation';
@@ -226,6 +228,15 @@ export interface VisualliCanvasProps {
    * the free area (the design system's fitViewInset). Give it instead of starting the canvas after your chrome.
    */
   insets?: FrameInsets;
+  /**
+   * How to move around the map, as a quiet note above the bottom inset (the design system's navigation note,
+   * `gestureHint`): on the top layer how to peek and step inside, inside a layer how to step outside - in the words of
+   * the reader's input (hover or touch). `{ top, inner }` picks which of the two show, so the host can stop showing
+   * each once the reader has learned it (the design system's apps: after three steps in, three steps out); the fit
+   * keeps `HINT.room` free for the note. `'always'` shows both, as a shared map does. Leave it out for no note.
+   * The note hides while a peek, the touch sheet, a menu or a change of layer is on screen.
+   */
+  hints?: HintsShown;
 
   /**
    * The stores this map keeps its view, ideas, selection and render quality in (createCanvasStores()). Without it the
@@ -548,13 +559,26 @@ function VisualliCanvasBody(props: VisualliCanvasProps) {
   // call the most current version without re-creating the animation pipeline.
   const fitToScreenRef = useRef<() => void>(() => {});
 
-  // The host's insets, kept in a ref for the fits below; the canvas refits when they change (a panel docked or folded)
-  // the way it does when it resizes.
+  // ── Touch mode ────────────────────────────────────────────────────────────
+  const [autoTouch, setAutoTouch] = useState<boolean>(() => typeof window !== 'undefined' && !!window.matchMedia && window.matchMedia('(hover: none)').matches);
+  const touchMode = props.layout === 'touch' ? true : props.layout === 'pointer' ? false : autoTouch;
+  const touchModeRef = useRef(touchMode);
+  touchModeRef.current = touchMode;
+
+  // The navigation note at this depth (the design system's gestureHint), and the room the fit keeps for it above the
+  // bottom inset (HINT.room: one line on a wide canvas, two at HINT.narrow or less, where the phrases may wrap) whenever
+  // notes show, 'always' as much as { top, inner }: just what the note takes, as in the design system.
+  const hintNote = props.hints ? gestureHint(touchMode ? 'touch' : 'hover', Math.max(0, navStack.length - 1), props.hints) : null;
+  const noteRoom = hintNote ? ((viewport.canvasWidth || 0) <= HINT.narrow ? HINT.room.narrow : HINT.room.wide) : 0;
+
+  // The host's insets (plus the note's room), kept in a ref for the fits below; the canvas refits when they change (a
+  // panel docked or folded, a note learned) the way it does when it resizes.
   const designRef = useRef(design);
   designRef.current = design;
-  const insetsRef = useRef(insets);
-  insetsRef.current = insets;
-  const insetsKey = insets ? `${insets.top ?? 0},${insets.right ?? 0},${insets.bottom ?? 0},${insets.left ?? 0}` : '';
+  const fitInsets: FrameInsets | undefined = noteRoom ? { ...insets, bottom: (insets?.bottom ?? 0) + noteRoom } : insets;
+  const insetsRef = useRef(fitInsets);
+  insetsRef.current = fitInsets;
+  const insetsKey = fitInsets ? `${fitInsets.top ?? 0},${fitInsets.right ?? 0},${fitInsets.bottom ?? 0},${fitInsets.left ?? 0}` : '';
 
   // The depth trail sits over the canvas's top-left corner: every fit keeps the ideas out from under it. The trail's
   // box is measured (it grows with each step inside), and the fit reserves room beside it or below it, whichever
@@ -660,15 +684,17 @@ function VisualliCanvasBody(props: VisualliCanvasProps) {
       onLayerChange?.(childLayerId, childLayer);
     },
     onSwapBack: () => {
+      // Worked out here, not in a state updater: React may run an updater twice, and a host counting the reader's steps
+      // through onLayerChange must hear each step out once.
       const targetIndex = navBackTargetRef.current;
-      setNavStack(prev => {
-        const newStack = prev.slice(0, targetIndex + 1);
-        parentViewports.current = parentViewports.current.slice(0, targetIndex);
-        const newLayerId = newStack[newStack.length - 1].layerId;
-        setCurrentLayerId(newLayerId);
-        onLayerChange?.(newLayerId, newStack[newStack.length - 1].layer);
-        return newStack;
-      });
+      const newStack = navStackRef.current.slice(0, targetIndex + 1);
+      const last = newStack[newStack.length - 1];
+      if (!last) return;
+      parentViewports.current = parentViewports.current.slice(0, targetIndex);
+      navStackRef.current = newStack;
+      setNavStack(newStack);
+      setCurrentLayerId(last.layerId);
+      onLayerChange?.(last.layerId, last.layer);
     },
     onComplete: () => {
       setIsTransitioning(false);
@@ -850,13 +876,9 @@ function VisualliCanvasBody(props: VisualliCanvasProps) {
   const [focusedNodeId, setFocusedNodeId] = useState<string | null>(null);
   const anchors = useMemo(() => (doc ? getSemanticAnchors(doc) : []), [doc]);
 
-  // ── Touch mode + pinned peek (bottom sheet) ───────────────────────────────
+  // ── Pinned peek (bottom sheet) ────────────────────────────────────────────
   // Touch browsers also fire compatibility mouse events after a tap; those are ignored so
   // they can neither reopen nor close the sheet.
-  const [autoTouch, setAutoTouch] = useState<boolean>(() => typeof window !== 'undefined' && !!window.matchMedia && window.matchMedia('(hover: none)').matches);
-  const touchMode = props.layout === 'touch' ? true : props.layout === 'pointer' ? false : autoTouch;
-  const touchModeRef = useRef(touchMode);
-  touchModeRef.current = touchMode;
   // How touch is shared with the page; app={false} (deprecated) still meant a map inside a scrolling page.
   const gestures = props.gestures ?? (props.app === false ? 'cooperative' : 'page');
   const lastTouchAtRef = useRef(0);
@@ -1406,6 +1428,11 @@ function VisualliCanvasBody(props: VisualliCanvasProps) {
         >
           <ZoomControls touch={touchMode} />
         </div>
+      )}
+
+      {/* How to move around: idle only, never over a peek, the sheet, a menu or a change of layer */}
+      {hintNote && !isTransitioning && !hoveredNode && !pinnedNode && !canvasContextMenu && (
+        <GestureHintNote note={hintNote} bottom={insets?.bottom ?? 0} width={viewport.canvasWidth || canvasSizeRef.current.width || 0} />
       )}
 
       {/* Custom overlay from the consuming app */}

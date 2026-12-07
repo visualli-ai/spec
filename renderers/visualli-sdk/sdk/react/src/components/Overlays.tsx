@@ -6,15 +6,15 @@
 // as the --topic-* custom properties of the active theme; a custom colour is used
 // as given (the design system's colour rule).
 
-import React, { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { SHEET, TERM, TRAIL, VIEW, blobPath, hoverOpensTerm, shapeOfLevel, type FlatNode, type SemanticAnchor } from '@visualli/core';
+import React, { Fragment, memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { HINT, SHEET, TERM, TRAIL, VIEW, blobPath, hoverOpensTerm, shapeOfLevel, type FlatNode, type HintNote, type SemanticAnchor } from '@visualli/core';
 import { useViewportStore } from '../stores/stores';
 import { PeekMarkdown } from './PeekMarkdown';
 
 // ── Icons (stroke = currentColor) ─────────────────────────────────────────────
 
-const Icon = ({ children, size = 20 }: { children: React.ReactNode; size?: number }) => (
-  <svg className="vi-icon" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+const Icon = ({ children, size = 20, className }: { children: React.ReactNode; size?: number; className?: string }) => (
+  <svg className={className ? `vi-icon ${className}` : 'vi-icon'} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     {children}
   </svg>
 );
@@ -26,6 +26,38 @@ const ChevronIcon = () => <Icon size={14}><polyline points="9 6 15 12 9 18" /></
 const ExternalIcon = () => <Icon size={14}><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" /><polyline points="15 3 21 3 21 9" /><line x1="10" y1="14" x2="21" y2="3" /></Icon>;
 const HomeIcon = () => <Icon size={TRAIL.homeIconSize}><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /><polyline points="9 22 9 12 15 12 15 22" /></Icon>;
 const CloseIcon = () => <Icon size={18}><line x1="6" y1="6" x2="18" y2="18" /><line x1="18" y1="6" x2="6" y2="18" /></Icon>;
+
+const LightbulbIcon = () => <Icon size={20} className="vi-map__hint-icon"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5" /><path d="M9 18h6" /><path d="M10 22h4" /></Icon>;
+
+// ── Navigation note ───────────────────────────────────────────────────────────
+
+export interface GestureHintNoteProps {
+  /** The words, from the design system's `gestureHint`. */
+  note: HintNote;
+  /** The canvas's bottom inset: the note sits `HINT.above` px above it. */
+  bottom: number;
+  /** The canvas width: at `HINT.narrow` or less the two parts stack. */
+  width: number;
+}
+
+/** How to move around a map, as a quiet note above the canvas's bottom edge (the design system's `.vi-map__hint--tip`): one
+ *  line beside the bulb when it fits, wrapping only at the space between phrases (each kept whole, a separator
+ *  staying with the phrase before it). */
+export const GestureHintNote = memo(function GestureHintNote({ note, bottom, width }: GestureHintNoteProps) {
+  return (
+    <p className={`vi-map__hint vi-map__hint--tip vi-text-annotation${width <= HINT.narrow ? ' is-narrow' : ''}`} role="note" style={{ bottom: bottom + HINT.above }}>
+      <LightbulbIcon />
+      <span className="vi-map__hint-text">
+        {note.parts.map((part, i) => (
+          <Fragment key={i}>
+            {i > 0 && ' '}
+            <span className="vi-map__hint-part">{part}{i < note.parts.length - 1 && note.sep.trim() && <span className="vi-map__hint-sep">{` ${note.sep.trim()}`}</span>}</span>
+          </Fragment>
+        ))}
+      </span>
+    </p>
+  );
+});
 
 // ── Canvas controls ───────────────────────────────────────────────────────────
 

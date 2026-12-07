@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.2.23 — 2026-12-07
+
+**Conforms to design system 0.3.11** (the syncs that bring the navigation note's words and placement, `geometry/interaction.ts`, and its one-line layout, `.vi-map__hint--tip`).
+
+### Fixed
+- **`onLayerChange` once per step out**: stepping back out reported the change from inside a state updater, which React may run twice (it always does in development), so a host counting steps heard each step out twice. It is now reported once, like a step inside.
+
+### Added
+- **`hints`** (VisualliCanvas): a quiet note on how to move around the map, above the bottom inset, drawn as the design system's `.vi-map__hint--tip` (lightbulb, annotation face). On the top layer it says how to read an idea's summary and step inside; inside a layer, how to step outside, in the words of the reader's input (*hover an idea to read its summary · click it to step inside*, *double-click the canvas to step outside*; the touch words say tap and double-tap). `{ top, inner }` picks which of the two notes show, so a host can stop showing each once the reader has learned it; `'always'` shows both. Left out, there is no note, as before.
+  - **Placement**: `HINT.above` (16px) over the bottom inset; one line beside the bulb when it fits, wrapping between its phrases (never inside one) when it doesn't; at `HINT.narrow` (560px) or less it is set at 22px. While a note is wanted at that depth, the fit keeps `HINT.room` free under the ideas - just what the note takes (42px wide, 64px narrow), since the layer's frame already leaves air under its ideas - so the note never covers an idea and the map loses no more height.
+  - **Only when idle**: hidden while a peek, the touch sheet, the canvas menu or a change of layer is on screen.
+- **`@visualli/core` exports** `GESTURE_HINTS`, `HINT`, `gestureHint` and the types `HintNote`, `HintsShown` (`geometry/interaction.ts`, verbatim); **`@visualli/react` exports** `GestureHintNote` for hosts that draw their own map.
+
 ## 0.2.22 — 2026-12-06
 
 **Conforms to design system 0.3.8** (the sync that brings idea categories, `geometry/category.ts`, #85).
