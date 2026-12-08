@@ -92,8 +92,8 @@ export interface VisualliRendererProps {
   onLayerPathChange?: (path: string[], via: LayerVia) => void;
   /** Go back a layer by double-clicking or double-tapping the empty canvas. Default true; false while the host gives those gestures another meaning (VisualliCanvas). */
   backGestures?: boolean;
-  /** How to move around the map, as a quiet note above the bottom inset: `'always'` shows both notes, `{ top, inner }` picks them, left out there is none (VisualliCanvas). */
-  hints?: HintsShown;
+  /** How to move around the map, as a quiet note above the bottom inset. On by default until the reader has learned the way (3 steps inside, 3 back out, per browser); `false` turns it off, `'always'` shows both notes every time, `{ top, inner }` picks them (VisualliCanvas). */
+  hints?: HintsShown | false;
   /** How a layer arrives: 'gradual' (default) blooms ideas one by one, 'instant' fades everything in together (VisualliCanvas). */
   reveal?: 'gradual' | 'instant';
   /** Highlight mode: these ideas draw selected, every other idea dimmed (see VisualliCanvas `highlightedNodeIds`). `null` / omitted: off. */

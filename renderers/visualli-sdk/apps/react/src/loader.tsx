@@ -36,7 +36,6 @@ function Embed({ source }: { source?: string }) {
       comfort={{ reducedMotion: 'system' }}
       fontBaseUrl={fontBaseUrl}
       gestures="cooperative" // a map inside a docs page: one finger keeps scrolling the page
-      hints="always" // how to read and step in and out, as every Visualli map shows it to a new reader
       width="100%"
       height="500px"
     />
@@ -74,7 +73,6 @@ function SmallEmbed({ el }: { el: HTMLElement }) {
       fontBaseUrl={fontBaseUrl}
       showControls={false}
       gestures="cooperative"
-      hints="always"
       width="100%"
       height={`${Number(el.dataset.height) || 220}px`}
     />

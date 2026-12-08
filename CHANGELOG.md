@@ -2,9 +2,15 @@
 
 ## 0.2.24 — 2026-12-08
 
+**Conforms to design system 0.3.11** (the sync that brings `LEARN`, `learnedAfter`, `hintsUntilLearned`, `readLearned` and `LearnedSteps` to `geometry/interaction.ts`).
+
+### Changed
+- **Navigation notes are on by default, until learned** (`hints`, VisualliCanvas and VisualliRenderer): every map shows how to move around it - *hover an idea to read its summary · click it to step inside* on the top layer, *double-click the canvas to step outside* inside one (tap words on touch) - until the reader has stepped inside 3 times and back out 3 times. The counts are kept per browser (`localStorage` `visualli:learned-navigation`, shared by every map on the site), so a newcomer meets the notes on their first maps and someone who knows the way never sees them again; a change the host makes through `layerPath` never counts. **`hints={false}` turns them off** (before, leaving `hints` out did); `'always'` and `{ top, inner }` work as before.
+- **`@visualli/core` exports** `LEARN`, `NOT_LEARNED`, `learnedAfter`, `hintsUntilLearned`, `readLearned` and the type `LearnedSteps` (the design system's rule, verbatim), for hosts that count steps themselves.
+
 ### Fixed
 - **`VisualliRenderer` takes `hints` and `reveal`**, as its props documentation always said, and hands them to the canvas. Before, a map drawn through the renderer (an embed, a page loading a `.visualli` file) could never show the navigation note or arrive instantly. A test now checks that every prop the documentation lists is one the renderer takes.
-- **The docs site's maps show the navigation note** (`hints="always"`), the Try it out map and the small maps inside pages alike, as every Visualli map shows it to a new reader.
+- **The docs site's maps show the navigation note** (the default, until learned), the Try it out map and the small maps inside pages alike.
 
 ## 0.2.23 — 2026-12-07
 

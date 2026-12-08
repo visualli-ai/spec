@@ -40,8 +40,8 @@ import {
   gestureHint,
   HINT,
 } from '@visualli/core';
-import { DETAIL } from '@visualli/core';
-import type { FitContainer, FitResult, FrameInsets, HintsShown, LayerVia } from '@visualli/core';
+import { DETAIL, LEARN, learnedAfter, hintsUntilLearned, readLearned } from '@visualli/core';
+import type { FitContainer, FitResult, FrameInsets, HintsShown, LayerVia, LearnedSteps } from '@visualli/core';
 
 /** Room (px) kept between the depth trail and the ideas a fit frames. */
 const TRAIL_CLEARANCE = 12;
@@ -231,12 +231,14 @@ export interface VisualliCanvasProps {
   /**
    * How to move around the map, as a quiet note above the bottom inset (the design system's navigation note,
    * `gestureHint`): on the top layer how to peek and step inside, inside a layer how to step outside - in the words of
-   * the reader's input (hover or touch). `{ top, inner }` picks which of the two show, so the host can stop showing
-   * each once the reader has learned it (the design system's apps: after three steps in, three steps out); the fit
-   * keeps `HINT.room` free for the note. `'always'` shows both, as a shared map does. Leave it out for no note.
+   * the reader's input (hover or touch). On by default, until learned: the top note until the reader has stepped
+   * inside `LEARN.after` (3) times, the inner one until they have stepped back out as often, counted per browser
+   * (localStorage `LEARN.key`, shared by every map on the site; a change the host makes never counts). `false` turns
+   * the notes off; `'always'` shows both every time, as a shared map does; `{ top, inner }` lets a host that counts
+   * steps itself pick them. While a note shows, the fit keeps `HINT.room` free for it, so it never covers an idea.
    * The note hides while a peek, the touch sheet, a menu or a change of layer is on screen.
    */
-  hints?: HintsShown;
+  hints?: HintsShown | false;
 
   /**
    * The stores this map keeps its view, ideas, selection and render quality in (createCanvasStores()). Without it the
@@ -352,6 +354,12 @@ function VisualliCanvasBody(props: VisualliCanvasProps) {
   layerPathRef.current = props.layerPath;
   const onLayerPathChangeRef = useRef(props.onLayerPathChange);
   onLayerPathChangeRef.current = props.onLayerPathChange;
+  // Notes until learned (hints left out): the reader's steps so far, as this browser keeps them for every map.
+  const [learned, setLearned] = useState<LearnedSteps>(() => {
+    try { return readLearned(localStorage.getItem(LEARN.key)); } catch { return readLearned(null); }
+  });
+  const hintsRef = useRef(props.hints);
+  hintsRef.current = props.hints;
   /** The trail and the parent layers' fit views for a path of layer ids (resolveLayerPath), to go straight there. */
   const trailFor = (d: VisualliDocument, ids: string[]): { stack: TrailEntry[]; viewports: AnimatorViewport[] } => {
     const cw = canvasSizeRef.current.width || 800, ch = canvasSizeRef.current.height || 600;
@@ -568,7 +576,8 @@ function VisualliCanvasBody(props: VisualliCanvasProps) {
   // The navigation note at this depth (the design system's gestureHint), and the room the fit keeps for it above the
   // bottom inset (HINT.room: one line on a wide canvas, two at HINT.narrow or less, where the phrases may wrap) whenever
   // notes show, 'always' as much as { top, inner }: just what the note takes, as in the design system.
-  const hintNote = props.hints ? gestureHint(touchMode ? 'touch' : 'hover', Math.max(0, navStack.length - 1), props.hints) : null;
+  const shown: HintsShown | null = props.hints === false ? null : props.hints ?? hintsUntilLearned(learned);
+  const hintNote = shown ? gestureHint(touchMode ? 'touch' : 'hover', Math.max(0, navStack.length - 1), shown) : null;
   const noteRoom = hintNote ? ((viewport.canvasWidth || 0) <= HINT.narrow ? HINT.room.narrow : HINT.room.wide) : 0;
 
   // The host's insets (plus the note's room), kept in a ref for the fits below; the canvas refits when they change (a
@@ -773,6 +782,14 @@ function VisualliCanvasBody(props: VisualliCanvasProps) {
     reportedPathRef.current = pathKey;
     const via = viaRef.current;
     viaRef.current = 'host';
+    // Notes until learned (the default, when the host doesn't choose them): this step counts towards learning the way.
+    if (hintsRef.current === undefined && via !== 'host') {
+      setLearned((l) => {
+        const next = learnedAfter(l, via);
+        try { localStorage.setItem(LEARN.key, JSON.stringify(next)); } catch { /* no storage: the notes simply keep showing */ }
+        return next;
+      });
+    }
     onLayerPathChangeRef.current?.(navStackRef.current.map((e) => e.layerId), via);
   }, [pathKey]);
 
