@@ -194,8 +194,8 @@ export const GESTURE_HINTS: Readonly<Record<'hover' | 'touch', { peek: HintNote;
  *  (`above` and one 26px line; two 24px lines on a narrow map, where the phrases may wrap), since the layer's frame
  *  already leaves air under its ideas (FRAME) - so the note never lands on an idea and the map loses no more height. Kept while the note steps aside for a peek, so the map never jumps. */
 export const HINT = { narrow: 560, above: 16, room: { wide: 42, narrow: 64 } } as const;
-/** Which notes the host wants: 'always' (both, everywhere: a shared link), or each one on or off. The host decides when
- *  someone has learned a gesture (for example, after stepping inside a few times); the map only says it. */
+/** Which notes the host wants: 'always' (both, everywhere: a shared link), or each one on or off. A host that counts
+ *  steps itself passes { top, inner }; one that doesn't gets the notes until learned (LEARN, hintsUntilLearned). */
 export type HintsShown = 'always' | { top?: boolean; inner?: boolean };
 
 /** The note to show at this depth (0 = the top layer), or null. Only when the map is idle with nothing open: no peek,
@@ -205,4 +205,36 @@ export function gestureHint(pointer: 'hover' | 'touch', depth: number, shown: Hi
   if (shown === 'always') return depth > 0 ? words.back : words.peek;
   if (depth > 0) return shown.inner ? words.back : null;
   return shown.top ? words.peek : null;
+}
+
+/** Until learned (VI-051): every map shows its notes until the reader has learned the way, unless the host says
+ *  otherwise. after: the top note (read a summary, step inside) stops once they have stepped inside this many times,
+ *  the inner note (step outside) once they have stepped back out this many times - by the trail, a double-click or
+ *  double-tap, or a key. key: where a browser keeps the counts (localStorage), shared by every map on the same site, so
+ *  a newcomer meets the notes on their first maps and someone who knows the way never sees them again. */
+export const LEARN = { after: 3, key: 'visualli:learned-navigation' } as const;
+/** How often the reader has stepped inside and back out. */
+export type LearnedSteps = { stepIn: number; stepOut: number };
+export const NOT_LEARNED: LearnedSteps = { stepIn: 0, stepOut: 0 };
+
+/** The counts after a change of layer. A change the host made itself ('host': a link, the browser's Back) is not the
+ *  reader stepping, so it never counts. */
+export function learnedAfter(steps: LearnedSteps, via: LayerVia): LearnedSteps {
+  if (via === 'host') return steps;
+  return via === 'step-in' ? { ...steps, stepIn: steps.stepIn + 1 } : { ...steps, stepOut: steps.stepOut + 1 };
+}
+
+/** The notes still to show for these counts. */
+export function hintsUntilLearned(steps: LearnedSteps): { top: boolean; inner: boolean } {
+  return { top: steps.stepIn < LEARN.after, inner: steps.stepOut < LEARN.after };
+}
+
+/** Counts read back from storage: anything missing or broken is 0, so a reader never loses the notes by mistake. */
+export function readLearned(raw: string | null): LearnedSteps {
+  try {
+    const v = JSON.parse(raw ?? '{}') as Partial<LearnedSteps> | null;
+    return { stepIn: Math.max(0, Number(v?.stepIn) || 0), stepOut: Math.max(0, Number(v?.stepOut) || 0) };
+  } catch {
+    return NOT_LEARNED;
+  }
 }
