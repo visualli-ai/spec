@@ -1,6 +1,6 @@
 {
   "name": "visualli-spec-design-system",
-  "version": "0.3.11",
+  "version": "0.3.13",
   "generatedFrom": "visualli.ai/design-system",
   "license": "MIT",
   "tokens": 73,
@@ -8,9 +8,9 @@
   "files": {
     "LICENSE": "cd144bfc4c664b91",
     "NOTICE.md": "bcca09f4761fb367",
-    "README.md": "f423125cace278da",
-    "css/base.css": "6269fa63e2db654b",
-    "css/spec.css": "a9c11b2f1eabcbe7",
+    "README.md": "2d2506964d2a11f4",
+    "css/base.css": "cb1c36515eab55ed",
+    "css/spec.css": "eecdb9662b470ad9",
     "fonts/Caveat-Variable.ttf": "635e030f2a6ed255",
     "fonts/fonts.css": "a1b6396db6bb3641",
     "geometry/blob.ts": "81f87be44c5d63dc",
@@ -24,8 +24,8 @@
     "geometry/interaction.ts": "9e64280b91b3335f",
     "geometry/motion.ts": "fd4d3b4155b1b6ef",
     "index.css": "89993ebe1474fca7",
-    "tokens/tokens.css": "5506146f5125fd15",
-    "tokens/tokens.embed.css": "16ab489f7d725d43",
-    "tokens/tokens.json": "ca51500bf7be48f4"
+    "tokens/tokens.css": "8272ecca5d6cbbd8",
+    "tokens/tokens.embed.css": "45cad5c8891e760c",
+    "tokens/tokens.json": "9336ca2adaf96b9e"
   }
 }
