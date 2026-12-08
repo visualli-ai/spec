@@ -199,8 +199,9 @@ export interface VisualliCanvasProps {
    */
   controlsPosition?: 'top-right' | 'bottom-right';
   /**
-   * Show the zoom controls (− and +). Default true. `false` hides only the strip — for a small embed where it takes too
-   * much room (the design system's inline MCP card has none); wheel, pinch and keyboard zoom keep working.
+   * Show the zoom controls (− % +). Default false: the wheel, the trackpad, a pinch and ⌘ / Ctrl + − / + / 0 zoom
+   * anyway, and the map keeps the room (no Visualli app shows them). `true` adds the strip, top-right, for a host whose
+   * readers may not expect a map to zoom.
    */
   showControls?: boolean;
   /** Where the bundled Caveat font is served from (directory URL). Defaults to the copy in the npm package, via jsDelivr. */
@@ -1434,9 +1435,9 @@ function VisualliCanvasBody(props: VisualliCanvasProps) {
       <NavigationStack stack={navStack} onNavigateBack={navigateBackByTrail} top={navigationStackTop} left={navigationStackLeft} />
 
       {/* Canvas controls: − and + only, as the design system's (no Fit button: people read its frame as full screen;
-          every layer opens fitted, and ⌘ / Ctrl + 0 still fits). Top-right; 'bottom-right' only on request; hidden
-          with showControls={false} (the gestures and keys stay) */}
-      {props.showControls !== false && (
+          every layer opens fitted, and ⌘ / Ctrl + 0 still fits). Only with showControls (off by default: the gestures
+          and keys zoom anyway). Top-right; 'bottom-right' only on request */}
+      {props.showControls === true && (
         <div
           className="vi-map__ctrls"
           style={props.controlsPosition === 'bottom-right'

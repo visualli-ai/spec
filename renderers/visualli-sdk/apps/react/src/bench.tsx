@@ -27,7 +27,7 @@ const params = new URLSearchParams(location.search);
 const N = Number(params.get('n') ?? 500);
 const THEME = params.get('theme') ?? 'light';
 // ?doc=example renders docs/assets/example.visualli (used by scripts/screenshots.mjs).
-// ?controls=bottom-right moves the zoom / fit controls; ?controls=hidden hides them (showControls={false}).
+// The zoom controls show (showControls); ?controls=bottom-right moves them; ?controls=hidden hides them.
 const HIDE_CONTROLS = params.get('controls') === 'hidden';
 const CONTROLS = (HIDE_CONTROLS ? undefined : params.get('controls') ?? undefined) as 'top-right' | 'bottom-right' | undefined;
 const USE_EXAMPLE = params.get('doc') === 'example';
@@ -239,7 +239,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
     controlsPosition={CONTROLS}
     app
     // `theme` is the new prop; older SDK builds only know `isDark` (and not `showControls`).
-    {...({ theme: THEME, comfort: COMFORT, reveal: REVEAL, isDark: THEME.endsWith('dark') || THEME === 'dark', ...(HIDE_CONTROLS ? { showControls: false } : {}), ...(BACK_GESTURES_OFF ? { backGestures: false } : {}), ...(highlightedNodeIds ? { highlightedNodeIds } : {}), ...(PICKING ? { picking: true } : {}), onLayerPathChange: (path: string[], via: string) => { (window as unknown as { __bench: { paths: { path: string[]; via: string }[] } }).__bench.paths.push({ path, via }); } } as Partial<React.ComponentProps<typeof VisualliCanvas>>)}
+    {...({ theme: THEME, comfort: COMFORT, reveal: REVEAL, isDark: THEME.endsWith('dark') || THEME === 'dark', showControls: !HIDE_CONTROLS, ...(BACK_GESTURES_OFF ? { backGestures: false } : {}), ...(highlightedNodeIds ? { highlightedNodeIds } : {}), ...(PICKING ? { picking: true } : {}), onLayerPathChange: (path: string[], via: string) => { (window as unknown as { __bench: { paths: { path: string[]; via: string }[] } }).__bench.paths.push({ path, via }); } } as Partial<React.ComponentProps<typeof VisualliCanvas>>)}
     style={{ width: '100vw', height: '100vh' }}
     onLayerChange={() => { const t = performance.now(); layerResolvers.splice(0).forEach(r => r(t)); }}
   />,

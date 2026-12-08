@@ -23,4 +23,11 @@ describe('VisualliRenderer props', () => {
   it.each(['hints', 'reveal'])('hands %s on to the canvas', (prop) => {
     expect(source).toMatch(new RegExp(`<VisualliCanvas[\\s\\S]*\\b${prop}=\\{${prop}\\}`));
   });
+
+  it('draws the zoom controls only when asked (showControls, off by default)', () => {
+    const canvas = readFileSync(resolve(__dirname, '../src/VisualliCanvas.tsx'), 'utf8');
+    expect(canvas).toContain('props.showControls === true && (');
+    expect(canvas).not.toContain('props.showControls !== false');
+    expect(docs).toMatch(/^\| `showControls` \| `boolean` \| `false` \|/m);
+  });
 });

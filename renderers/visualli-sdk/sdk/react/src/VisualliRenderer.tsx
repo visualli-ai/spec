@@ -104,7 +104,7 @@ export interface VisualliRendererProps {
   editingTitleNodeId?: string | null;
   /** Where the zoom / fit controls sit: 'top-right' (default, the design system's placement) or 'bottom-right'. */
   controlsPosition?: 'top-right' | 'bottom-right';
-  /** Show the zoom / fit controls (default true). `false` hides only the strip; wheel, pinch and keyboard zoom stay. */
+  /** Show the zoom controls (− % +). Default false: wheel, trackpad, pinch and keyboard zoom anyway; `true` adds the strip (VisualliCanvas). */
   showControls?: boolean;
 
   /**
