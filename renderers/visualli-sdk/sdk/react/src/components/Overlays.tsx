@@ -36,16 +36,20 @@ export interface GestureHintNoteProps {
   note: HintNote;
   /** The canvas's bottom inset: the note sits `HINT.above` px above it. */
   bottom: number;
-  /** The canvas width: at `HINT.narrow` or less the two parts stack. */
+  /** The canvas's left and right insets: the note is centred between them. */
+  left?: number;
+  right?: number;
+  /** The width between those insets: at `HINT.narrow` or less the note is set smaller. */
   width: number;
 }
 
 /** How to move around a map, as a quiet note above the canvas's bottom edge (the design system's `.vi-map__hint--tip`): one
  *  line beside the bulb when it fits, wrapping only at the space between phrases (each kept whole, a separator
- *  staying with the phrase before it). */
-export const GestureHintNote = memo(function GestureHintNote({ note, bottom, width }: GestureHintNoteProps) {
+ *  staying with the phrase before it). Centred in the room the host's insets leave the map (beside a docked panel, under
+ *  the map), not on the whole canvas; `width` is that room's width. */
+export const GestureHintNote = memo(function GestureHintNote({ note, bottom, left = 0, right = 0, width }: GestureHintNoteProps) {
   return (
-    <p className={`vi-map__hint vi-map__hint--tip vi-text-annotation${width <= HINT.narrow ? ' is-narrow' : ''}`} role="note" style={{ bottom: bottom + HINT.above }}>
+    <p className={`vi-map__hint vi-map__hint--tip vi-text-annotation${width <= HINT.narrow ? ' is-narrow' : ''}`} role="note" style={{ bottom: bottom + HINT.above, left: left + 16, right: right + 16 }}>
       <LightbulbIcon />
       <span className="vi-map__hint-text">
         {note.parts.map((part, i) => (

@@ -579,7 +579,7 @@ function VisualliCanvasBody(props: VisualliCanvasProps) {
   // notes show, 'always' as much as { top, inner }: just what the note takes, as in the design system.
   const shown: HintsShown | null = props.hints === false ? null : props.hints ?? hintsUntilLearned(learned);
   const hintNote = shown ? gestureHint(touchMode ? 'touch' : 'hover', Math.max(0, navStack.length - 1), shown) : null;
-  const noteRoom = hintNote ? ((viewport.canvasWidth || 0) <= HINT.narrow ? HINT.room.narrow : HINT.room.wide) : 0;
+  const noteRoom = hintNote ? ((viewport.canvasWidth || 0) - (props.insets?.left ?? 0) - (props.insets?.right ?? 0) <= HINT.narrow ? HINT.room.narrow : HINT.room.wide) : 0;
 
   // The host's insets (plus the note's room), kept in a ref for the fits below; the canvas refits when they change (a
   // panel docked or folded, a note learned) the way it does when it resizes.
@@ -1450,7 +1450,7 @@ function VisualliCanvasBody(props: VisualliCanvasProps) {
 
       {/* How to move around: idle only, never over a peek, the sheet, a menu or a change of layer */}
       {hintNote && !isTransitioning && !hoveredNode && !pinnedNode && !canvasContextMenu && (
-        <GestureHintNote note={hintNote} bottom={insets?.bottom ?? 0} width={viewport.canvasWidth || canvasSizeRef.current.width || 0} />
+        <GestureHintNote note={hintNote} bottom={insets?.bottom ?? 0} left={insets?.left ?? 0} right={insets?.right ?? 0} width={(viewport.canvasWidth || canvasSizeRef.current.width || 0) - (insets?.left ?? 0) - (insets?.right ?? 0)} />
       )}
 
       {/* Custom overlay from the consuming app */}

@@ -36,6 +36,13 @@ describe('GestureHintNote', () => {
     expect(out).toContain('vi-icon vi-map__hint-icon');
   });
 
+  it("is centred in the room the host's insets leave (beside a docked panel), not on the whole canvas", () => {
+    const out = html(<GestureHintNote note={GESTURE_HINTS.hover.peek} bottom={80} left={300} right={20} width={1000} />);
+    expect(out).toContain('left:316px');
+    expect(out).toContain('right:36px');
+    expect(html(<GestureHintNote note={GESTURE_HINTS.hover.peek} bottom={0} width={900} />)).toContain('left:16px');
+  });
+
   it('stacks its parts on a narrow canvas', () => {
     expect(html(<GestureHintNote note={GESTURE_HINTS.touch.back} bottom={0} width={HINT.narrow} />)).toContain('is-narrow');
     expect(html(<GestureHintNote note={GESTURE_HINTS.touch.back} bottom={0} width={HINT.narrow + 1} />)).not.toContain('is-narrow');
