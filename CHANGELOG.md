@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.24 — 2026-12-08
+
+### Fixed
+- **`VisualliRenderer` takes `hints` and `reveal`**, as its props documentation always said, and hands them to the canvas. Before, a map drawn through the renderer (an embed, a page loading a `.visualli` file) could never show the navigation note or arrive instantly. A test now checks that every prop the documentation lists is one the renderer takes.
+- **The docs site's maps show the navigation note** (`hints="always"`), the Try it out map and the small maps inside pages alike, as every Visualli map shows it to a new reader.
+
 ## 0.2.23 — 2026-12-07
 
 **Conforms to design system 0.3.11** (the syncs that bring the navigation note's words and placement, `geometry/interaction.ts`, and its one-line layout, `.vi-map__hint--tip`).

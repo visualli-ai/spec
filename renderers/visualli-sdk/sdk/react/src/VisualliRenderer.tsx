@@ -16,7 +16,7 @@
 //  • Delegates all canvas/navigation/zoom logic to VisualliCanvas
 
 import React, { useEffect, useRef, useState, useMemo } from 'react';
-import type { VisualliDocument, Comfort, ThemeInput, TopicName, LayerVia } from '@visualli/core';
+import type { VisualliDocument, Comfort, ThemeInput, TopicName, LayerVia, HintsShown } from '@visualli/core';
 import { blobPath, parseVisualliFile, shapeForLevel, IMMERSION } from '@visualli/core';
 import { createCanvasStores } from './stores/stores';
 import VisualliCanvas from './VisualliCanvas';
@@ -92,6 +92,10 @@ export interface VisualliRendererProps {
   onLayerPathChange?: (path: string[], via: LayerVia) => void;
   /** Go back a layer by double-clicking or double-tapping the empty canvas. Default true; false while the host gives those gestures another meaning (VisualliCanvas). */
   backGestures?: boolean;
+  /** How to move around the map, as a quiet note above the bottom inset: `'always'` shows both notes, `{ top, inner }` picks them, left out there is none (VisualliCanvas). */
+  hints?: HintsShown;
+  /** How a layer arrives: 'gradual' (default) blooms ideas one by one, 'instant' fades everything in together (VisualliCanvas). */
+  reveal?: 'gradual' | 'instant';
   /** Highlight mode: these ideas draw selected, every other idea dimmed (see VisualliCanvas `highlightedNodeIds`). `null` / omitted: off. */
   highlightedNodeIds?: string[] | null;
   /** The host is picking ideas: a crosshair cursor, and an empty `highlightedNodeIds` dims every idea (see VisualliCanvas `picking`). */
@@ -358,6 +362,8 @@ export default function VisualliRenderer({
   layerPath,
   onLayerPathChange,
   backGestures,
+  hints,
+  reveal,
   highlightedNodeIds,
   picking,
   editingTitleNodeId,
@@ -429,6 +435,8 @@ export default function VisualliRenderer({
         layerPath={layerPath}
         onLayerPathChange={onLayerPathChange}
         backGestures={backGestures}
+        hints={hints}
+        reveal={reveal}
         highlightedNodeIds={highlightedNodeIds}
         picking={picking}
         editingTitleNodeId={editingTitleNodeId}
