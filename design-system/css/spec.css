@@ -111,11 +111,11 @@ button.vi-node { cursor: pointer; }
 .vi-map.is-idle .vi-map__world { transition: transform var(--duration-base) var(--ease-standard); }
 .vi-map.is-panning, .vi-map.is-panning .vi-node { cursor: grabbing; }
 .vi-map__hint { position: absolute; left: var(--space-4); right: var(--space-4); margin: 0; text-align: center; text-wrap: balance; color: var(--ink-muted); pointer-events: none; z-index: var(--z-chrome); animation: vi-fade var(--duration-base) var(--ease-standard); }
-.vi-map__hint--tip { display: flex; justify-content: center; align-items: flex-start; gap: var(--space-2); }
-.vi-map__hint-icon { flex: none; width: 1.1em; height: 1.1em; margin-top: 0.12em; }
-.vi-map__hint--tip .vi-map__hint-text { min-width: 0; text-align: left; }
+.vi-map__hint--tip { display: block; text-align: center; }
+.vi-map__hint-icon { display: inline-block; width: 1.1em; height: 1.1em; vertical-align: -0.2em; margin-right: var(--space-2); }
+.vi-map__hint--tip .vi-map__hint-text { text-align: center; }
 .vi-map__hint-part { display: inline-block; }
-.vi-map__hint--tip.is-narrow { font-size: 22px; line-height: 24px; }
+.vi-map__hint--tip.is-narrow { font-size: clamp(15px, calc((100vw - 32px) / 17.5), 20px); line-height: 1.2; }
 .vi-map__hint--empty { transform: translateY(-50%); }
 .vi-fact__head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-2); }
 .vi-fact__back { display: inline-flex; align-items: center; gap: 2px; border: 0; background: none; padding: 2px 0; margin-bottom: var(--space-1); color: var(--link); font: 600 var(--vi-fs-cap)/16px var(--font-ui); cursor: pointer; }
