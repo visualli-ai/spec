@@ -1,0 +1,5 @@
+# spec.visualli.ai - the Visualli® open standard and SDK docs: open to every crawler.
+User-agent: *
+Allow: /
+
+Sitemap: https://spec.visualli.ai/sitemap.xml
