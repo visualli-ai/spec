@@ -36,7 +36,7 @@ Three paths. Pick yours.
         <li>
           <span class="gs-ico">💡</span>
           <div class="gs-main">
-            <a href="run-locally.html">Running it locally</a>
+            <a href="contributing.html#development-setup">Running it locally</a>
           </div>
         </li>
         <li>
