@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.25 — 2026-12-12
+
+**Conforms to design system 0.3.13** (the sync that brings the spec subset from 0.3.11 to 0.3.13).
+
+### Changed
+- **Nothing a map shows or does.** The 0.3.13 sync changed only the version the generated design-system files name (`DESIGN_SYSTEM_VERSION` in `@visualli/core`, `SPEC_DESIGN_SYSTEM_VERSION` and the CSS headers in `@visualli/react`); the tokens and the spec CSS are the same as 0.3.11's. This release carries that version, so Visualli's clients that take the SDK's version (its browser extension among them) can ship a new one.
+
 ## 0.2.24 — 2026-12-08
 
 **Conforms to design system 0.3.11** (the sync that brings `LEARN`, `learnedAfter`, `hintsUntilLearned`, `readLearned` and `LearnedSteps` to `geometry/interaction.ts`).
