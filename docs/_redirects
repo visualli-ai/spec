@@ -1,0 +1,4 @@
+# Cloudflare Pages: Try it out is a section of the home page, not a page of its own. Old links to the page it used to be
+# get one permanent redirect to the section.
+/try-it-out        /#try-it-out   301
+/try-it-out.html   /#try-it-out   301

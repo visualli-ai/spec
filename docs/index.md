@@ -2,7 +2,7 @@
 
 <div class="hero" markdown="0">
   <img class="hero__logo" src="assets/V-spec-logo.png" alt="Visualli logo"/>
-  <p class="hero__lead"><strong>Visualli</strong> is an open standard that makes any kind of information easier to understand, through visuals. It is built on principles from cognitive psychology and information architecture.<br/><br/>Traditional mind maps and infographics are flat: everything competes for space on one 2D page. <strong>Visualli</strong> adds a third dimension, depth. Ideas open into layers, level by level, so readers see the big picture first and step in for detail when they want it. And it is <a href="concepts/#inclusive-by-design">inclusive by design</a>, for people who see, focus and read in different ways.</p>
+  <p class="hero__lead"><strong>Visualli</strong> is an open standard that makes any kind of information easier to understand, through visuals. It is built on principles from cognitive psychology and information architecture.<br/><br/>Traditional mind maps and infographics are flat: everything competes for space on one 2D page. <strong>Visualli</strong> adds a third dimension, depth. Ideas open into layers, level by level, so readers see the big picture first and step in for detail when they want it. And it is <a href="concepts.html#inclusive-by-design">inclusive by design</a>, for people who see, focus and read in different ways.</p>
 </div>
 
 ## ✨ Try it out!
